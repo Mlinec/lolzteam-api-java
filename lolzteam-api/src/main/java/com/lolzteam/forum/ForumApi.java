@@ -1686,7 +1686,7 @@ public class ForumApi {
     /**
      * Get Profile Posts
      * <p>{@code GET /users/{user_id}/profile-posts}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2050,7 +2050,7 @@ public class ForumApi {
      * @param asIsMarketDeal Did you buy account on the market?
      * @param asAmount Indicate the amount by which the responder deceived you.
      * @param transferType The transaction took place through a guarantor or there was a transfer to the market with a hold? Required if **as_is_market_deal** is 0.
-     * @param postBody You should describe what's happened. - describe the situation in a nutshell. If you wish, you can describe the situation in more detail using the "Spoiler" function. - attach screenshots of correspondence. You may upload to the site [Imgur](https://imgur.com/upload) - for convenience, use Ctrl + V when uploading screenshots to the album. - other evidence; - notify the respondent about the complaint you created, familiarize him with hidden content  Describe the situation in as much detail as possible.
+     * @param postBody You should describe what's happened. - describe the situation in a nutshell. If you wish, you can describe the situation in more detail using the &quot;Spoiler&quot; function. - attach screenshots of correspondence. You may upload to the site [Imgur](https://imgur.com/upload) - for convenience, use Ctrl + V when uploading screenshots to the album. - other evidence; - notify the respondent about the complaint you created, familiarize him with hidden content  Describe the situation in as much detail as possible.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2605,7 +2605,7 @@ public class ForumApi {
     /**
      * Crop Avatar
      * <p>{@code POST /users/{user_id}/avatar/crop}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2626,7 +2626,7 @@ public class ForumApi {
     /**
      * Delete Avatar
      * <p>{@code DELETE /users/{user_id}/avatar}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2642,7 +2642,7 @@ public class ForumApi {
     /**
      * Upload Avatar
      * <p>{@code POST /users/{user_id}/avatar}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @param avatar Binary data of the avatar.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
@@ -2665,7 +2665,7 @@ public class ForumApi {
     /**
      * Crop Background
      * <p>{@code POST /users/{user_id}/background/crop}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2686,7 +2686,7 @@ public class ForumApi {
     /**
      * Delete Background
      * <p>{@code DELETE /users/{user_id}/background}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2702,7 +2702,7 @@ public class ForumApi {
     /**
      * Upload Background
      * <p>{@code POST /users/{user_id}/background}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @param background Binary data of the background. Background image must be 1920x1080 pixels
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
@@ -2725,7 +2725,7 @@ public class ForumApi {
     /**
      * Get User Claims
      * <p>{@code GET /users/{user_id}/claims}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2744,7 +2744,7 @@ public class ForumApi {
     /**
      * Get Contents
      * <p>{@code GET /users/{user_id}/timeline}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2763,7 +2763,7 @@ public class ForumApi {
     /**
      * Edit User
      * <p>{@code PUT /users/{user_id}}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2846,7 +2846,7 @@ public class ForumApi {
     /**
      * Follow User
      * <p>{@code POST /users/{user_id}/followers}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2862,7 +2862,7 @@ public class ForumApi {
     /**
      * Get User Followers
      * <p>{@code GET /users/{user_id}/followers}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2882,7 +2882,7 @@ public class ForumApi {
     /**
      * Get Followed Users By User
      * <p>{@code GET /users/{user_id}/followings}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2902,7 +2902,7 @@ public class ForumApi {
     /**
      * Get User
      * <p>{@code GET /users/{user_id}}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2924,7 +2924,7 @@ public class ForumApi {
     /**
      * Ignore User
      * <p>{@code POST /users/{user_id}/ignore}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2940,7 +2940,7 @@ public class ForumApi {
     /**
      * Edit Ignoring Options
      * <p>{@code PUT /users/{user_id}/ignore}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -2977,7 +2977,7 @@ public class ForumApi {
     /**
      * Get User Likes
      * <p>{@code GET /users/{user_id}/likes}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -3090,7 +3090,7 @@ public class ForumApi {
     /**
      * Get Trophies
      * <p>{@code GET /users/{user_id}/trophies}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -3106,7 +3106,7 @@ public class ForumApi {
     /**
      * Unfollow User
      * <p>{@code DELETE /users/{user_id}/followers}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */
@@ -3122,7 +3122,7 @@ public class ForumApi {
     /**
      * Unignore User
      * <p>{@code DELETE /users/{user_id}/ignore}</p>
-     * @param userId User ID. > You can use shortlink `me` to interact with your profile.
+     * @param userId User ID. &gt; You can use shortlink `me` to interact with your profile.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */

@@ -29,7 +29,7 @@ public class MarketApi {
      * Create Auto Payment
      * <p>{@code POST /auto-payment}</p>
      * @param usernameReceiver Username of the payment receiver.
-     * @param day Day of the month for the payment. (Use "0" for the last day of the month)
+     * @param day Day of the month for the payment. (Use &quot;0&quot; for the last day of the month)
      * @param amount Amount to be transferred.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
@@ -7817,7 +7817,7 @@ public class MarketApi {
      * Create Claim
      * <p>{@code POST /claims}</p>
      * @param itemId
-     * @param postBody You should describe what's happened. - describe the situation in a nutshell. If you wish, you can describe the situation in more detail using the "Spoiler" function. - attach screenshots of correspondence. You must upload to the site [Imgur](https://imgur.com/upload) - other evidence; - notify the respondent about the complaint you created, familiarize him with hidden content  Describe the situation in as much detail as possible.
+     * @param postBody You should describe what's happened. - describe the situation in a nutshell. If you wish, you can describe the situation in more detail using the &quot;Spoiler&quot; function. - attach screenshots of correspondence. You must upload to the site [Imgur](https://imgur.com/upload) - other evidence; - notify the respondent about the complaint you created, familiarize him with hidden content  Describe the situation in as much detail as possible.
      * @return API response as JsonNode
      * @throws LolzteamException on API errors
      */

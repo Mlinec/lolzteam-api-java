@@ -134,6 +134,19 @@ public class CodeGenerator {
         return camel;
     }
 
+    /**
+     * Escape HTML special characters for safe inclusion in Javadoc comments.
+     */
+    static String escapeJavadoc(String text) {
+        if (text == null) return null;
+        return text
+                .replace("&", "&amp;")
+                .replace("<", "&lt;")
+                .replace(">", "&gt;")
+                .replace("\"", "&quot;")
+                .replace("\n", " ");
+    }
+
     static String jsonTypeToJava(JsonNode schema, JsonNode root) {
         if (schema == null || schema.isNull() || schema.isMissingNode()) return "JsonNode";
 
@@ -435,24 +448,24 @@ public class CodeGenerator {
         sb.append("\n");
         if (ep.summary != null) {
             sb.append("    /**\n");
-            sb.append("     * ").append(ep.summary).append("\n");
+            sb.append("     * ").append(escapeJavadoc(ep.summary)).append("\n");
             sb.append("     * <p>{@code ").append(ep.method).append(" ").append(ep.path).append("}</p>\n");
             // Document parameters
             for (Param p : ep.pathParams) {
                 sb.append("     * @param ").append(p.javaName);
-                if (p.description != null) sb.append(" ").append(p.description.replace("\n", " "));
+                if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
                 sb.append("\n");
             }
             for (Param p : ep.queryParams) {
                 if (!p.required) continue;
                 sb.append("     * @param ").append(p.javaName);
-                if (p.description != null) sb.append(" ").append(p.description.replace("\n", " "));
+                if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
                 sb.append("\n");
             }
             for (Param p : ep.bodyParams) {
                 if (!p.required) continue;
                 sb.append("     * @param ").append(p.javaName);
-                if (p.description != null) sb.append(" ").append(p.description.replace("\n", " "));
+                if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
                 sb.append("\n");
             }
             sb.append("     * @return API response as JsonNode\n");
