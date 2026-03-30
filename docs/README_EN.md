@@ -19,7 +19,8 @@ All methods are auto-generated from OpenAPI schemas.
 | 🪣 **Token-bucket Rate Limiter** | Proactive request throttling (Forum: 300/min, Market: 120/min) |
 | 🔍 **Search Rate Limit** | Separate limit for search endpoints (Market: 20/min) |
 | ⚡ **Code generation** | From OpenAPI 3.1 JSON (`codegen/`) |
-| 🧪 **42 tests** | Unit + mock server + live API |
+| 🧪 **99 tests** | Unit + mock server + live API |
+| 🔒 **Token safety** | Automatic token redaction in `toString()` of all clients |
 | 🚀 **CI/CD** | GitHub Actions: test, build, verify |
 
 ## Quick Start
@@ -227,7 +228,7 @@ lolzteam-api-java/
 │       │   └── market/
 │       │       └── MarketApi.java    # Market API: 115 endpoints (generated)
 │       └── test/java/com/lolzteam/
-│           ├── ApiClientTest.java    # 42 tests: builder, proxy, error types, mock server
+│           ├── ApiClientTest.java    # 99 tests: builder, proxy, error types, mock server, token safety, reflection
 │           └── LiveApiTest.java      # Live API tests
 ├── codegen/                          # OpenAPI → Java code generator
 │   └── src/main/java/com/lolzteam/codegen/

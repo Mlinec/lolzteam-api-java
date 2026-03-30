@@ -43,11 +43,14 @@ public class ApiClient {
         this.onRetry = onRetry;
     }
 
+    @Override
+    public String toString() {
+        return "ApiClient{baseUrl=" + baseUrl + "}";
+    }
+
     public static ObjectMapper getMapper() {
         return MAPPER;
     }
-
-    // ── Builder ──
 
     public static Builder builder(String baseUrl, String token) {
         return new Builder(baseUrl, token);
@@ -428,6 +431,11 @@ public class ApiClient {
 
             return new ApiClient(httpBuilder.build(), baseUrl, retryConfig,
                     rateLimiter, searchRateLimiter, onRetry);
+        }
+
+        @Override
+        public String toString() {
+            return "ApiClient.Builder{baseUrl=" + baseUrl + ", token=" + LolzteamClient.redactToken(token) + "}";
         }
     }
 }

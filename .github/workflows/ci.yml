@@ -19,6 +19,7 @@ jobs:
         with:
           java-version: '11'
           distribution: 'temurin'
+          cache: maven
 
       - name: Run code generation
         run: |
@@ -26,6 +27,14 @@ jobs:
           java -jar codegen/target/lolzteam-codegen-*-jar-with-dependencies.jar \
             schemas/forum.json schemas/market.json \
             lolzteam-api/src/main/java/com/lolzteam
+
+      - name: Verify codegen is up to date
+        run: |
+          if ! git diff --exit-code lolzteam-api/src/main/java/com/lolzteam/forum/ForumApi.java \
+                                     lolzteam-api/src/main/java/com/lolzteam/market/MarketApi.java; then
+            echo "::error::Generated code is out of date! Run codegen and commit the result."
+            exit 1
+          fi
 
       - name: Build and test
         run: mvn clean verify

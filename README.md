@@ -19,7 +19,8 @@
 | 🪣 **Token-bucket Rate Limiter** | Проактивное ограничение запросов (Forum: 300/мин, Market: 120/мин) |
 | 🔍 **Search Rate Limit** | Отдельный лимит для поисковых эндпоинтов (Market: 20/мин) |
 | ⚡ **Кодогенерация** | Из OpenAPI 3.1 JSON (`codegen/`) |
-| 🧪 **42 теста** | Unit + mock-сервер + live API |
+| 🧪 **99 тестов** | Unit + mock-сервер + live API |
+| 🔒 **Безопасность токена** | Автоматическая маскировка токена в `toString()` всех клиентов |
 | 🚀 **CI/CD** | GitHub Actions: test, build, verify |
 
 ## Быстрый старт
@@ -227,7 +228,7 @@ lolzteam-api-java/
 │       │   └── market/
 │       │       └── MarketApi.java    # Market API: 115 эндпоинтов (сгенерировано)
 │       └── test/java/com/lolzteam/
-│           ├── ApiClientTest.java    # 42 теста: builder, proxy, error types, mock-сервер
+│           ├── ApiClientTest.java    # 99 тестов: builder, proxy, error types, mock-сервер, token safety, reflection
 │           └── LiveApiTest.java      # Live API тесты
 ├── codegen/                          # OpenAPI → Java кодогенератор
 │   └── src/main/java/com/lolzteam/codegen/

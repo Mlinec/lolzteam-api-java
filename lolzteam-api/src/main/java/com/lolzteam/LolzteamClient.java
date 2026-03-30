@@ -74,6 +74,21 @@ public class LolzteamClient {
         return marketApi;
     }
 
+    /**
+     * Redact a token for safe display in logs/debug output.
+     * Shows the first 4 and last 4 characters, replacing the middle with "***".
+     */
+    static String redactToken(String token) {
+        if (token == null) return "null";
+        if (token.length() <= 8) return "***";
+        return token.substring(0, 4) + "***" + token.substring(token.length() - 4);
+    }
+
+    @Override
+    public String toString() {
+        return "LolzteamClient{forum=" + FORUM_BASE_URL + ", market=" + MARKET_BASE_URL + "}";
+    }
+
     // ── Builder ──
 
     public static class Builder {
@@ -92,6 +107,9 @@ public class LolzteamClient {
         private Consumer<RetryInfo> onRetry;
 
         public Builder(String token) {
+            if (token == null || token.isEmpty()) {
+                throw new IllegalArgumentException("token must not be null or empty");
+            }
             this.token = token;
         }
 
@@ -195,6 +213,13 @@ public class LolzteamClient {
                     onRetry);
 
             return new LolzteamClient(forumClient, marketClient);
+        }
+
+        @Override
+        public String toString() {
+            return "LolzteamClient.Builder{token=" + redactToken(token)
+                    + ", forumBase=" + forumBase
+                    + ", marketBase=" + marketBase + "}";
         }
 
         private static ApiClient makeClient(String baseUrl, String token, String proxy,
