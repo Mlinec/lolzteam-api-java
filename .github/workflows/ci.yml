@@ -31,7 +31,8 @@ jobs:
       - name: Verify codegen is up to date
         run: |
           if ! git diff --exit-code lolzteam-api/src/main/java/com/lolzteam/forum/ForumApi.java \
-                                     lolzteam-api/src/main/java/com/lolzteam/market/MarketApi.java; then
+                                     lolzteam-api/src/main/java/com/lolzteam/market/MarketApi.java \
+                                     lolzteam-api/src/main/java/com/lolzteam/models/; then
             echo "::error::Generated code is out of date! Run codegen and commit the result."
             exit 1
           fi

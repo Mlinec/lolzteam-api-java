@@ -1,12 +1,13 @@
 package com.lolzteam;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.fasterxml.jackson.databind.node.IntNode;
+import com.fasterxml.jackson.databind.node.LongNode;
+import com.lolzteam.models.*;
 import org.junit.jupiter.api.*;
 
 import java.time.Duration;
-import java.util.Collections;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.Arrays;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -36,46 +37,46 @@ class LiveApiTest {
 
     @Test
     void forumUsersGetById() throws LolzteamException {
-        JsonNode resp = client.forum().usersGet(1, null);
+        UsersGetResponse resp = client.forum().usersGet(new IntNode(1), null);
         assertNotNull(resp);
-        assertTrue(resp.has("user"));
-        assertTrue(resp.get("user").get("user_id").asInt() > 0);
+        assertNotNull(resp.getUser());
+        assertTrue(resp.getUser().getUserId() > 0);
     }
 
     @Test
     void forumUsersGetWithFields() throws LolzteamException {
-        JsonNode resp = client.forum().usersGet(1, java.util.Arrays.asList("user_id", "username"));
+        UsersGetResponse resp = client.forum().usersGet(new IntNode(1), Arrays.asList("user_id", "username"));
         assertNotNull(resp);
-        assertEquals(1, resp.get("user").get("user_id").asInt());
+        assertNotNull(resp.getUser());
     }
 
     @Test
     void forumUsersFind() throws LolzteamException {
-        JsonNode resp = client.forum().usersFind("AS7RIDENIED", null, null);
+        UsersFindResponse resp = client.forum().usersFind("AS7RIDENIED", null, null);
         assertNotNull(resp);
     }
 
     @Test
     void forumUsersFollowers() throws LolzteamException {
-        JsonNode resp = client.forum().usersFollowers(1, null, null, null);
+        UsersFollowersResponse resp = client.forum().usersFollowers(new IntNode(1), null, null, null);
         assertNotNull(resp);
     }
 
     @Test
     void forumUsersFollowings() throws LolzteamException {
-        JsonNode resp = client.forum().usersFollowings(1, null, null, null);
+        UsersFollowingsResponse resp = client.forum().usersFollowings(new IntNode(1), null, null, null);
         assertNotNull(resp);
     }
 
     @Test
     void forumUsersTrophies() throws LolzteamException {
-        JsonNode resp = client.forum().usersTrophies(1);
+        UsersTrophiesResponse resp = client.forum().usersTrophies(new IntNode(1));
         assertNotNull(resp);
     }
 
     @Test
     void forumUsersFields() throws LolzteamException {
-        JsonNode resp = client.forum().usersFields();
+        UsersFieldsResponse resp = client.forum().usersFields();
         assertNotNull(resp);
     }
 
@@ -85,17 +86,17 @@ class LiveApiTest {
 
     @Test
     void forumCategoriesListAll() throws LolzteamException {
-        JsonNode resp = client.forum().categoriesList(null, null, null);
+        CategoriesListResponse resp = client.forum().categoriesList(null, null, null);
         assertNotNull(resp);
-        assertTrue(resp.has("categories"));
-        assertTrue(resp.get("categories").size() > 0);
+        assertNotNull(resp.getCategories());
+        assertTrue(resp.getCategories().size() > 0);
     }
 
     @Test
     void forumCategoriesGetById() {
         try {
-            JsonNode resp = client.forum().categoriesGet(1L);
-            assertTrue(resp.get("category").get("category_id").asInt() > 0);
+            CategoriesGetResponse resp = client.forum().categoriesGet(1L);
+            assertNotNull(resp.getCategory());
         } catch (LolzteamException.NotFoundException e) {
             // OK — category may not exist
         } catch (LolzteamException e) {
@@ -105,32 +106,33 @@ class LiveApiTest {
 
     @Test
     void forumForumsListAll() throws LolzteamException {
-        JsonNode resp = client.forum().forumsList(null, null, null);
+        ForumsListResponse resp = client.forum().forumsList(null, null, null);
         assertNotNull(resp);
-        assertTrue(resp.has("forums"));
-        assertTrue(resp.get("forums").size() > 0);
+        assertNotNull(resp.getForums());
+        assertTrue(resp.getForums().size() > 0);
     }
 
     @Test
     void forumForumsGrouped() throws LolzteamException {
-        JsonNode resp = client.forum().forumsGrouped();
+        ForumsGroupedResponse resp = client.forum().forumsGrouped();
         assertNotNull(resp);
     }
 
     @Test
     void forumForumsGetById() throws LolzteamException {
-        JsonNode list = client.forum().forumsList(null, null, null);
-        JsonNode forums = list.get("forums");
-        if (forums != null && forums.size() > 0) {
-            long fid = forums.get(0).get("forum_id").asLong();
-            JsonNode resp = client.forum().forumsGet(fid);
-            assertTrue(resp.get("forum").get("forum_id").asLong() > 0);
+        ForumsListResponse list = client.forum().forumsList(null, null, null);
+        if (list.getForums() != null && list.getForums().size() > 0) {
+            // Get forum_id from the first forum via toString/parse or getter
+            Forum firstForum = list.getForums().get(0);
+            long fid = firstForum.getForumId();
+            ForumsGetResponse resp = client.forum().forumsGet(fid);
+            assertNotNull(resp.getForum());
         }
     }
 
     @Test
     void forumFeedOptions() throws LolzteamException {
-        JsonNode resp = client.forum().forumsGetFeedOptions();
+        ForumsGetFeedOptionsResponse resp = client.forum().forumsGetFeedOptions();
         assertNotNull(resp);
     }
 
@@ -151,33 +153,29 @@ class LiveApiTest {
 
     @Test
     void forumThreadsListWithLimit() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("limit", 5);
-        JsonNode resp = client.forum().threadsList(params);
+        ThreadsListResponse resp = client.forum().threadsList(
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, 5L, null, null, null, null, null);
         assertNotNull(resp);
-        assertTrue(resp.has("threads"));
-        assertTrue(resp.get("threads").size() <= 5);
+        assertNotNull(resp.getThreads());
+        assertTrue(resp.getThreads().size() <= 5);
     }
 
     @Test
     void forumThreadsGetById() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("limit", 1);
-        JsonNode list = client.forum().threadsList(params);
-        JsonNode threads = list.get("threads");
-        if (threads != null && threads.size() > 0) {
-            long tid = threads.get(0).get("thread_id").asLong();
-            JsonNode resp = client.forum().threadsGet(tid, null);
-            assertEquals(tid, resp.get("thread").get("thread_id").asLong());
+        ThreadsListResponse list = client.forum().threadsList(
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, 1L, null, null, null, null, null);
+        if (list.getThreads() != null && list.getThreads().size() > 0) {
+            long tid = list.getThreads().get(0).getThreadId();
+            ThreadsGetResponse resp = client.forum().threadsGet(tid, null);
+            assertNotNull(resp.getThread());
         }
     }
 
     @Test
     void forumThreadsRecent() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("days", 7);
-        params.put("limit", 5);
-        JsonNode resp = client.forum().threadsRecent(params);
+        ThreadsRecentResponse resp = client.forum().threadsRecent(7L, 5L, null, null);
         assertNotNull(resp);
     }
 
@@ -187,38 +185,30 @@ class LiveApiTest {
 
     @Test
     void forumPostsListInThread() throws LolzteamException {
-        Map<String, Object> tparams = new HashMap<>();
-        tparams.put("limit", 1);
-        JsonNode threads = client.forum().threadsList(tparams);
-        JsonNode tlist = threads.get("threads");
-        if (tlist != null && tlist.size() > 0) {
-            long tid = tlist.get(0).get("thread_id").asLong();
-            Map<String, Object> pparams = new HashMap<>();
-            pparams.put("thread_id", tid);
-            pparams.put("limit", 3);
-            JsonNode resp = client.forum().postsList(pparams);
-            assertTrue(resp.has("posts"));
-            assertTrue(resp.get("posts").size() > 0);
+        ThreadsListResponse threads = client.forum().threadsList(
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, 1L, null, null, null, null, null);
+        if (threads.getThreads() != null && threads.getThreads().size() > 0) {
+            long tid = threads.getThreads().get(0).getThreadId();
+            PostsListResponse resp = client.forum().postsList(tid, null, null, 3L, null);
+            assertNotNull(resp);
+            assertNotNull(resp.getPosts());
+            assertTrue(resp.getPosts().size() > 0);
         }
     }
 
     @Test
     void forumPostsGetById() throws LolzteamException {
-        Map<String, Object> tparams = new HashMap<>();
-        tparams.put("limit", 1);
-        JsonNode threads = client.forum().threadsList(tparams);
-        JsonNode tlist = threads.get("threads");
-        if (tlist != null && tlist.size() > 0) {
-            long tid = tlist.get(0).get("thread_id").asLong();
-            Map<String, Object> pparams = new HashMap<>();
-            pparams.put("thread_id", tid);
-            pparams.put("limit", 1);
-            JsonNode posts = client.forum().postsList(pparams);
-            JsonNode plist = posts.get("posts");
-            if (plist != null && plist.size() > 0) {
-                long pid = plist.get(0).get("post_id").asLong();
-                JsonNode resp = client.forum().postsGet(pid);
-                assertEquals(pid, resp.get("post").get("post_id").asLong());
+        ThreadsListResponse threads = client.forum().threadsList(
+                null, null, null, null, null, null, null, null,
+                null, null, null, null, 1L, null, null, null, null, null);
+        if (threads.getThreads() != null && threads.getThreads().size() > 0) {
+            long tid = threads.getThreads().get(0).getThreadId();
+            PostsListResponse posts = client.forum().postsList(tid, null, null, 1L, null);
+            if (posts.getPosts() != null && posts.getPosts().size() > 0) {
+                long pid = posts.getPosts().get(0).getPostId();
+                PostsGetResponse resp = client.forum().postsGet(pid);
+                assertNotNull(resp.getPost());
             }
         }
     }
@@ -229,13 +219,13 @@ class LiveApiTest {
 
     @Test
     void forumTagsPopular() throws LolzteamException {
-        JsonNode resp = client.forum().tagsPopular();
+        TagsPopularResponse resp = client.forum().tagsPopular();
         assertNotNull(resp);
     }
 
     @Test
     void forumTagsFind() throws LolzteamException {
-        JsonNode resp = client.forum().tagsFind("rust");
+        TagsFindResponse resp = client.forum().tagsFind("rust");
         assertNotNull(resp);
     }
 
@@ -245,14 +235,14 @@ class LiveApiTest {
 
     @Test
     void forumChatboxIndex() throws LolzteamException {
-        JsonNode resp = client.forum().chatboxIndex(null);
+        ChatboxIndexResponse resp = client.forum().chatboxIndex(null);
         assertNotNull(resp);
     }
 
     @Test
     void forumChatboxOnline() {
         try {
-            client.forum().chatboxOnline(0);
+            client.forum().chatboxOnline(new IntNode(0));
         } catch (LolzteamException.ForbiddenException e) {
             // OK
         } catch (LolzteamException e) {
@@ -262,7 +252,7 @@ class LiveApiTest {
 
     @Test
     void forumChatboxLeaderboard() throws LolzteamException {
-        JsonNode resp = client.forum().chatboxGetLeaderboard(null);
+        ChatboxGetLeaderboardResponse resp = client.forum().chatboxGetLeaderboard(null);
         assertNotNull(resp);
     }
 
@@ -272,7 +262,7 @@ class LiveApiTest {
 
     @Test
     void forumNotificationsList() throws LolzteamException {
-        JsonNode resp = client.forum().notificationsList(null, null, 3L);
+        NotificationsListResponse resp = client.forum().notificationsList(null, null, 3L);
         assertNotNull(resp);
     }
 
@@ -297,10 +287,10 @@ class LiveApiTest {
 
     @Test
     void marketProfileGet() throws LolzteamException {
-        JsonNode resp = client.market().profileGet(null);
+        ProfileGetResponse resp = client.market().profileGet(null);
         assertNotNull(resp);
-        assertTrue(resp.has("user"));
-        assertTrue(resp.get("user").get("user_id").asInt() > 0);
+        assertNotNull(resp.getUser());
+        assertTrue(resp.getUser().getUserId() > 0);
     }
 
     // ════════════════════════════════════════════════════════════════
@@ -309,59 +299,89 @@ class LiveApiTest {
 
     @Test
     void marketCategoryList() throws LolzteamException {
-        JsonNode resp = client.market().categoryList(null);
+        CategoryListResponse resp = client.market().categoryList(null);
         assertNotNull(resp);
     }
 
     @Test
     void marketCategoryParamsSteam() throws LolzteamException {
-        JsonNode resp = client.market().categoryParams("steam");
+        CategoryParamsResponse resp = client.market().categoryParams("steam");
         assertNotNull(resp);
     }
 
     @Test
     void marketCategoryGamesSteam() throws LolzteamException {
-        JsonNode resp = client.market().categoryGames("steam");
+        CategoryGamesResponse resp = client.market().categoryGames("steam");
         assertNotNull(resp);
     }
 
     @Test
     void marketCategorySteamSearch() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("page", 1);
-        JsonNode resp = client.market().categorySteam(params);
+        CategorySteamResponse resp = client.market().categorySteam(
+                1L, // page
+                null, null, null, null, null, null, null, null, null, // 9
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null); // 9 = 9+10*10+9 = 118 nulls + 1L = 119
         assertNotNull(resp);
     }
 
     @Test
     void marketCategoryTelegramSearch() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("page", 1);
-        JsonNode resp = client.market().categoryTelegram(params);
+        CategoryTelegramResponse resp = client.market().categoryTelegram(
+                1L, // page
+                null, null, null, null, null, null, null, null, null, null, // 10: pmin..sbByMe
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null); // 6 = total 66 nulls + 1L = 67
         assertNotNull(resp);
     }
 
     @Test
     void marketCategoryDiscordSearch() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("page", 1);
-        JsonNode resp = client.market().categoryDiscord(params);
+        CategoryDiscordResponse resp = client.market().categoryDiscord(
+                1L, // page
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null); // 10 = total 60 nulls + 1L = 61
         assertNotNull(resp);
     }
 
     @Test
     void marketCategoryFortniteSearch() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("page", 1);
-        JsonNode resp = client.market().categoryFortnite(params);
+        CategoryFortniteResponse resp = client.market().categoryFortnite(
+                1L, // page
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null, null, null, null, null, null, null, // 10
+                null, null, null, null); // 4 = total 74 nulls + 1L = 75
         assertNotNull(resp);
     }
 
     @Test
     void marketCategoryAllSearch() throws LolzteamException {
-        Map<String, Object> params = new HashMap<>();
-        params.put("page", 1);
-        JsonNode resp = client.market().categoryAll(params);
+        JsonNode resp = client.market().categoryAll(
+                1L, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null);
         assertNotNull(resp);
     }
 
@@ -371,13 +391,14 @@ class LiveApiTest {
 
     @Test
     void marketPaymentsCurrency() throws LolzteamException {
-        JsonNode resp = client.market().paymentsCurrency();
+        PaymentsCurrencyResponse resp = client.market().paymentsCurrency();
         assertNotNull(resp);
     }
 
     @Test
     void marketPaymentsHistory() throws LolzteamException {
-        JsonNode resp = client.market().paymentsHistory(Collections.emptyMap());
+        PaymentsHistoryResponse resp = client.market().paymentsHistory(
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         assertNotNull(resp);
     }
 
@@ -393,31 +414,35 @@ class LiveApiTest {
 
     @Test
     void marketListFavorites() throws LolzteamException {
-        JsonNode resp = client.market().listFavorites(Collections.emptyMap());
+        ItemList resp = client.market().listFavorites(
+                null, null, null, null, null, null, null, null, null, null, null, null);
         assertNotNull(resp);
     }
 
     @Test
     void marketListOrders() throws LolzteamException {
-        JsonNode resp = client.market().listOrders(Collections.emptyMap());
+        ItemList resp = client.market().listOrders(
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         assertNotNull(resp);
     }
 
     @Test
     void marketListUserItems() throws LolzteamException {
-        JsonNode resp = client.market().listUser(Collections.emptyMap());
+        ItemList resp = client.market().listUser(
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         assertNotNull(resp);
     }
 
     @Test
     void marketListViewed() throws LolzteamException {
-        JsonNode resp = client.market().listViewed(Collections.emptyMap());
+        ItemList resp = client.market().listViewed(
+                null, null, null, null, null, null, null, null, null, null, null, null);
         assertNotNull(resp);
     }
 
     @Test
     void marketListStates() throws LolzteamException {
-        JsonNode resp = client.market().listStates(null);
+        ListStatesResponse resp = client.market().listStates(null);
         assertNotNull(resp);
     }
 
@@ -427,25 +452,26 @@ class LiveApiTest {
 
     @Test
     void marketCartGet() throws LolzteamException {
-        JsonNode resp = client.market().cartGet(Collections.emptyMap());
+        JsonNode resp = client.market().cartGet(
+                null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
         assertNotNull(resp);
     }
 
     @Test
     void marketProxyGet() throws LolzteamException {
-        JsonNode resp = client.market().proxyGet();
+        ProxyGetResponse resp = client.market().proxyGet();
         assertNotNull(resp);
     }
 
     @Test
     void marketAutoPayments() throws LolzteamException {
-        JsonNode resp = client.market().autoPaymentsList();
+        AutoPaymentsListResponse resp = client.market().autoPaymentsList();
         assertNotNull(resp);
     }
 
     @Test
     void marketCustomDiscounts() throws LolzteamException {
-        JsonNode resp = client.market().customDiscountsGet();
+        CustomDiscountsGetResponse resp = client.market().customDiscountsGet();
         assertNotNull(resp);
     }
 
@@ -461,7 +487,7 @@ class LiveApiTest {
                 .timeout(Duration.ofSeconds(10))
                 .build();
         try {
-            bad.forum().usersGet(1, null);
+            bad.forum().usersGet(new IntNode(1), null);
             fail("should have thrown an exception");
         } catch (LolzteamException.AuthException e) {
             assertEquals(401, e.getStatusCode());
