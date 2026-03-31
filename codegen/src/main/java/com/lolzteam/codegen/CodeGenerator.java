@@ -42,6 +42,37 @@ public class CodeGenerator {
         }
     }
 
+    static class SchemaField {
+        String name;
+        String javaName;
+        String javaType;
+        boolean required;
+        String description;
+        String jsonPropertyName;
+
+        SchemaField(String name, String javaName, String javaType, boolean required,
+                    String description) {
+            this.name = name;
+            this.javaName = javaName;
+            this.javaType = javaType;
+            this.required = required;
+            this.description = description;
+            this.jsonPropertyName = name;
+        }
+    }
+
+    static class SchemaModel {
+        String name;
+        String javaClassName;
+        List<SchemaField> fields;
+
+        SchemaModel(String name, String javaClassName, List<SchemaField> fields) {
+            this.name = name;
+            this.javaClassName = javaClassName;
+            this.fields = fields;
+        }
+    }
+
     static class Endpoint {
         String operationId;
         String method;
@@ -55,11 +86,13 @@ public class CodeGenerator {
         boolean isMultipart;
         boolean isForm;
         boolean hasRequestBody;
+        String responseType; // Java class name for the response, or "JsonNode"
 
         Endpoint() {
             pathParams = new ArrayList<>();
             queryParams = new ArrayList<>();
             bodyParams = new ArrayList<>();
+            responseType = "JsonNode";
         }
     }
 
