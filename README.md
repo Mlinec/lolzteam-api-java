@@ -12,6 +12,7 @@
 | Возможность | Подробности |
 |---|---|
 | 🔗 **266 эндпоинтов** | Forum (151) + Market (115) — полное покрытие API |
+| 🧩 **190 типизированных моделей** | Сгенерированы из OpenAPI-схем: 22 component + 168 response |
 | 📤 **Multipart upload** | Загрузка аватаров, обложек и файлов через типизированный API |
 | 🌐 **Прокси** | HTTP / HTTPS / SOCKS5 с валидацией URL, раздельные для форума и маркета |
 | ♻️ **Авто-ретрай** | 429 / 502 / 503 / 504 + сетевые ошибки, экспоненциальный бэкофф с jitter |
@@ -45,22 +46,83 @@ implementation 'com.lolzteam:lolzteam-api:0.1.0'
 
 ```java
 import com.lolzteam.LolzteamClient;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.lolzteam.models.*;
 
 public class Example {
     public static void main(String[] args) throws Exception {
         LolzteamClient client = LolzteamClient.create("YOUR_TOKEN");
 
-        // Forum API
-        JsonNode user = client.forum().usersGet(1L, null);
-        System.out.println(user);
+        // Forum API — typed responses
+        UsersGetResponse resp = client.forum().usersGet(1L, null);
+        User user = resp.getUser();
+        System.out.println("username: " + user.getUsername());
 
-        // Market API
-        JsonNode items = client.market().categoryAll(null);
-        System.out.println(items);
+        // Market API — typed responses
+        ProfileGetResponse profile = client.market().profileGet(null);
+        System.out.println("profile: " + profile.getUser());
+
+        // Category search with typed response
+        CategorySteamResponse steam = client.market().categorySteam(
+            1L, 10L, 50L, null, null,  // page, pmin, pmax, title, orderBy
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null, null,
+            null, null, null, null, null, null, null, null, null);
+        System.out.println("items: " + steam.getItems());
     }
 }
 ```
+
+## Типизированные модели ответов
+
+Все модели сгенерированы из OpenAPI 3.1 JSON-схем и находятся в пакете `com.lolzteam.models`.
+
+### Component models (22)
+
+Базовые сущности API, используемые в ответах:
+
+| Модель | Описание |
+|---|---|
+| `User` | Пользователь (username, register_date, message_count, ...) |
+| `Item` | Товар на маркете (title, price, category_id, ...) |
+| `Thread` | Тема на форуме |
+| `Post` | Пост в теме |
+| `Category` | Категория форума |
+| `Conversation` | Личный диалог |
+| `Notification` | Уведомление |
+| `Balance` | Баланс |
+| и другие... | `Forum`, `ProfilePost`, `ChatboxMessage`, `Invoice`, ... |
+
+### Response models (168)
+
+Типизированные ответы каждого эндпоинта:
+
+```java
+// Вместо JsonNode — конкретный тип
+UsersGetResponse resp = forum.usersGet(1L, null);
+User user = resp.getUser();                    // User, не JsonNode
+String name = user.getUsername();               // String, не .path("username").asText()
+
+CategoriesListResponse cats = forum.categoriesList(null, null, null);
+List<Category> categories = cats.getCategories();
+
+ManagingGetResponse item = market.managingGet(itemId, null);
+Item account = item.getItem();
+System.out.println(account.getTitle() + " - " + account.getPrice());
+```
+
+Все модели поддерживают:
+- `@JsonIgnoreProperties(ignoreUnknown = true)` — совместимость с будущими полями API
+- `@JsonProperty` — маппинг snake_case → camelCase
+- `toString()` — удобный вывод для отладки
+- Getters/Setters для всех полей
 
 ## Конфигурация
 
@@ -116,9 +178,10 @@ LolzteamClient client = LolzteamClient.builder("YOUR_TOKEN")
 
 ```java
 import com.lolzteam.LolzteamException;
+import com.lolzteam.models.*;
 
 try {
-    JsonNode result = client.forum().usersGet(999999L, null);
+    UsersGetResponse result = client.forum().usersGet(999999L, null);
 } catch (LolzteamException.AuthException e) {
     System.out.println("401 Unauthorized: " + e.getMessage());
 } catch (LolzteamException.ForbiddenException e) {
@@ -223,6 +286,11 @@ lolzteam-api-java/
 │       │   ├── RateLimiter.java      # Token-bucket rate limiter
 │       │   ├── RetryConfig.java      # Конфигурация ретрая
 │       │   ├── RetryInfo.java        # Информация о ретрае (для колбэка)
+│       │   ├── models/               # 190 типизированных моделей (сгенерировано)
+│       │   │   ├── User.java         # Component model
+│       │   │   ├── Item.java         # Component model
+│       │   │   ├── UsersGetResponse.java  # Response model
+│       │   │   └── ...               # ещё 187 моделей
 │       │   ├── forum/
 │       │   │   └── ForumApi.java     # Forum API: 151 эндпоинт (сгенерировано)
 │       │   └── market/
