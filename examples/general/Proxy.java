@@ -2,8 +2,8 @@
 
 package examples.general;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
+import com.lolzteam.models.*;
 
 import java.time.Duration;
 
@@ -25,8 +25,9 @@ public class Proxy {
         System.out.println("proxy: " + proxyUrl);
 
         try {
-            JsonNode user = client.forum().usersGet(1L, null);
-            System.out.println(user.toPrettyString());
+            UsersGetResponse resp = client.forum().usersGet(1L, null);
+            User user = resp.getUser();
+            System.out.println("username: " + user.getUsername());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }

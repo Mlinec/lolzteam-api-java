@@ -5,9 +5,9 @@ package examples.market;
 // Мониторинг новых лотов по фильтрам (цена, категория).
 
 import com.lolzteam.LolzteamClient;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.lolzteam.models.*;
+
 import java.util.HashSet;
-import java.util.Map;
 import java.util.Set;
 
 public class Monitor {
@@ -21,26 +21,21 @@ public class Monitor {
 
         while (true) {
             try {
-                JsonNode resp = client.market().categorySteam(Map.of(
-                    "pmin", 10,
-                    "pmax", 100,
-                    "order_by", "date_add",
-                    "page", 1
-                ));
-
-                JsonNode items = resp.path("items");
-                for (int i = 0; i < Math.min(20, items.size()); i++) {
-                    JsonNode item = items.get(i);
-                    long itemId = item.path("item_id").asLong(0);
-                    String title = item.path("title").asText("N/A");
-                    long price = item.path("price").asLong(0);
-
-                    if (!seenIds.contains(itemId)) {
-                        seenIds.add(itemId);
-                        System.out.printf("🆕 [%d] %s - %d руб | https://lzt.market/%d%n",
-                            itemId, title, price, itemId);
-                    }
-                }
+                CategorySteamResponse resp = client.market().categorySteam(
+                    1L, 10L, 100L, null, "date_add", null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null, null, null, null,
+                    null, null, null, null, null, null);
+                System.out.println("items: " + resp.getItems());
             } catch (Exception e) {
                 System.err.println("⚠️  err: " + e.getMessage());
             }

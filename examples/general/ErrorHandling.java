@@ -4,9 +4,9 @@
 
 package examples.general;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
 import com.lolzteam.LolzteamException;
+import com.lolzteam.models.*;
 
 public class ErrorHandling {
     public static void main(String[] args) throws Exception {
@@ -18,11 +18,12 @@ public class ErrorHandling {
 
         LolzteamClient client = LolzteamClient.create(token);
 
-        // 1. Успешный запрос
+        // 1. Успешный запрос — typed response
         System.out.println("--- successful request ---");
         try {
-            JsonNode user = client.forum().usersGet(1L, null);
-            System.out.println("user: " + user.path("user").path("username").asText());
+            UsersGetResponse resp = client.forum().usersGet(1L, null);
+            User user = resp.getUser();
+            System.out.println("user: " + user.getUsername());
         } catch (LolzteamException e) {
             handleError(e);
         }
@@ -30,8 +31,8 @@ public class ErrorHandling {
         // 2. 404 — несуществующий пользователь
         System.out.println("\n--- not found (404) ---");
         try {
-            JsonNode user = client.forum().usersGet(999999999L, null);
-            System.out.println("user: " + user.path("user").path("username").asText());
+            UsersGetResponse resp = client.forum().usersGet(999999999L, null);
+            System.out.println("user: " + resp.getUser());
         } catch (LolzteamException e) {
             handleError(e);
         }
@@ -40,8 +41,8 @@ public class ErrorHandling {
         System.out.println("\n--- auth error (401) ---");
         try {
             LolzteamClient badClient = LolzteamClient.create("invalid_token_12345");
-            JsonNode user = badClient.forum().usersGet(1L, null);
-            System.out.println("user: " + user.path("user").path("username").asText());
+            UsersGetResponse resp = badClient.forum().usersGet(1L, null);
+            System.out.println("user: " + resp.getUser());
         } catch (LolzteamException e) {
             handleError(e);
         }

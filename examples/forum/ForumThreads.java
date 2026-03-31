@@ -2,11 +2,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
-
-import java.util.HashMap;
-import java.util.Map;
+import com.lolzteam.models.*;
 
 public class ForumThreads {
     public static void main(String[] args) throws Exception {
@@ -18,82 +15,53 @@ public class ForumThreads {
         var forum = client.forum();
 
         System.out.println("--- threads ---");
-        Map<String, Object> listParams = new HashMap<>();
-        listParams.put("limit", 5);
-        JsonNode threads = forum.threadsList(listParams);
-        JsonNode threadsList = threads.path("threads");
-        System.out.println(threadsList.size() + " threads");
+        ThreadsListResponse threadsResp = forum.threadsList(null, null, null, null, null, null, null, null, null, null, null, null, 5L, null, null, null, null, null);
+        System.out.println("threads: " + threadsResp.getThreads());
 
-        for (int i = 0; i < Math.min(5, threadsList.size()); i++) {
-            JsonNode t = threadsList.get(i);
-            System.out.printf("  [%d] %s (views: %d)%n",
-                    t.path("thread_id").asLong(),
-                    t.path("thread_title").asText(),
-                    t.path("thread_view_count").asInt());
-        }
-
-        long threadId = threadsList.size() > 0
-                ? threadsList.get(0).path("thread_id").asLong() : 1L;
-
-        System.out.println("\n--- thread #" + threadId + " ---");
+        System.out.println("\n--- thread #1 ---");
         try {
-            JsonNode resp = forum.threadsGet(threadId, null);
-            JsonNode thread = resp.path("thread");
-            System.out.println("title: " + thread.path("thread_title").asText());
-            System.out.println("author: " + thread.path("creator_username").asText());
-            System.out.println("posts: " + thread.path("thread_post_count").asInt());
+            ThreadsGetResponse resp = forum.threadsGet(1L, null);
+            System.out.println("thread: " + resp.getThread());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
-        System.out.println("\n--- navigation for #" + threadId + " ---");
+        System.out.println("\n--- navigation for #1 ---");
         try {
-            JsonNode resp = forum.threadsNavigation(threadId);
-            System.out.println(resp.toPrettyString());
+            ThreadsNavigationResponse resp = forum.threadsNavigation(1L);
+            System.out.println("navigation: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
-        System.out.println("\n--- thread #" + threadId + " followers ---");
+        System.out.println("\n--- thread #1 followers ---");
         try {
-            JsonNode resp = forum.threadsFollowers(threadId);
-            System.out.println(resp.toPrettyString());
+            ThreadsFollowersResponse resp = forum.threadsFollowers(1L);
+            System.out.println("followers: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- recent (7d) ---");
         try {
-            Map<String, Object> recentParams = new HashMap<>();
-            recentParams.put("days", 7);
-            recentParams.put("limit", 3);
-            JsonNode resp = forum.threadsRecent(recentParams);
-            System.out.println(resp.path("threads").size() + " threads");
+            ThreadsRecentResponse resp = forum.threadsRecent(7L, 3L, null, null);
+            System.out.println("recent: " + resp.getThreads());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- followed threads ---");
         try {
-            JsonNode resp = forum.threadsFollowed(null, null);
-            System.out.println(resp.toPrettyString());
+            ThreadsFollowedResponse resp = forum.threadsFollowed(null, null);
+            System.out.println("followed: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
-        System.out.println("\n--- posts in #" + threadId + " ---");
+        System.out.println("\n--- posts in thread #1 ---");
         try {
-            Map<String, Object> postsParams = new HashMap<>();
-            postsParams.put("thread_id", threadId);
-            postsParams.put("limit", 3);
-            JsonNode resp = forum.postsList(postsParams);
-            JsonNode posts = resp.path("posts");
-            System.out.println(posts.size() + " posts");
-            for (int i = 0; i < Math.min(3, posts.size()); i++) {
-                JsonNode p = posts.get(i);
-                System.out.printf("  post #%d by %s%n",
-                        p.path("post_id").asLong(), p.path("poster_username").asText());
-            }
+            PostsListResponse resp = forum.postsList(1L, null, null, 3L, null);
+            System.out.println("posts: " + resp.getPosts());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }

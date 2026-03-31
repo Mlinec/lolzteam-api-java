@@ -2,11 +2,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
-
-import java.util.HashMap;
-import java.util.Map;
+import com.lolzteam.models.*;
 
 public class Posts {
     public static void main(String[] args) throws Exception {
@@ -18,43 +15,23 @@ public class Posts {
         var forum = client.forum();
 
         System.out.println("--- последние посты ---");
-        Map<String, Object> params = new HashMap<>();
-        params.put("limit", 5);
-        JsonNode postsResp = forum.postsList(params);
-        JsonNode posts = postsResp.path("posts");
-        System.out.println(posts.size() + " постов");
+        PostsListResponse postsResp = forum.postsList(null, null, null, 5L, null);
+        System.out.println("posts: " + postsResp.getPosts());
 
-        for (int i = 0; i < Math.min(5, posts.size()); i++) {
-            JsonNode post = posts.get(i);
-            System.out.printf("  [пост #%d] от %s%n",
-                    post.path("post_id").asLong(), post.path("poster_username").asText());
+        System.out.println("\n--- пост #1 ---");
+        try {
+            PostsGetResponse resp = forum.postsGet(1L);
+            System.out.println("post: " + resp.getPost());
+        } catch (Exception e) {
+            System.err.println("  skip: " + e.getMessage());
         }
 
-        if (posts.size() > 0) {
-            long threadId = postsResp.path("thread").path("thread_id").asLong();
-
-            System.out.println("\n--- посты в треде #" + threadId + " ---");
-            try {
-                Map<String, Object> threadParams = new HashMap<>();
-                threadParams.put("thread_id", threadId);
-                threadParams.put("limit", 3);
-                JsonNode resp = forum.postsList(threadParams);
-                JsonNode thread = resp.path("thread");
-                System.out.println("тред: " + thread.path("thread_title").asText());
-                System.out.println("автор: " + thread.path("creator_username").asText());
-            } catch (Exception e) {
-                System.err.println("  skip: " + e.getMessage());
-            }
-
-            System.out.println("\n--- инфо о треде #" + threadId + " ---");
-            try {
-                JsonNode resp = forum.threadsGet(threadId, null);
-                JsonNode thread = resp.path("thread");
-                System.out.println("просмотров: " + thread.path("thread_view_count").asInt());
-                System.out.println("постов: " + thread.path("thread_post_count").asInt());
-            } catch (Exception e) {
-                System.err.println("  skip: " + e.getMessage());
-            }
+        System.out.println("\n--- инфо о треде #1 ---");
+        try {
+            ThreadsGetResponse resp = forum.threadsGet(1L, null);
+            System.out.println("thread: " + resp.getThread());
+        } catch (Exception e) {
+            System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\ndone");

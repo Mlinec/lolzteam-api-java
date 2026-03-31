@@ -5,7 +5,7 @@ package examples.market;
 // Покупка аккаунта (только проверка, без реальной покупки).
 
 import com.lolzteam.LolzteamClient;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.lolzteam.models.*;
 
 public class Purchasing {
     public static void main(String[] args) throws Exception {
@@ -15,11 +15,10 @@ public class Purchasing {
 
         System.out.println("--- информация об аккаунте #" + itemId + " ---");
         try {
-            JsonNode resp = client.market().managingGet(itemId, null);
-            JsonNode item = resp.path("item");
-            System.out.println("title: " + item.path("title").asText());
-            System.out.println("price: " + item.path("price").asLong() + " руб");
-            System.out.println("seller: " + item.path("seller").asText());
+            ManagingGetResponse resp = client.market().managingGet(itemId, null);
+            Item item = resp.getItem();
+            System.out.println("title: " + item.getTitle());
+            System.out.println("price: " + item.getPrice());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
             return;
@@ -27,8 +26,8 @@ public class Purchasing {
 
         System.out.println("\n--- проверка возможности покупки ---");
         try {
-            JsonNode resp = client.market().purchasingCheck(itemId);
-            System.out.println("можно купить: " + resp.toPrettyString());
+            client.market().purchasingCheck(itemId);
+            System.out.println("можно купить");
         } catch (Exception e) {
             System.err.println("нельзя купить: " + e.getMessage());
             return;
@@ -36,16 +35,16 @@ public class Purchasing {
 
         System.out.println("\n--- запрос скидки ---");
         try {
-            JsonNode resp = client.market().purchasingDiscountRequest(itemId, 10.0, null);
-            System.out.println("скидка запрошена: " + resp.toPrettyString());
+            client.market().purchasingDiscountRequest(itemId, 10.0, null);
+            System.out.println("скидка запрошена");
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- отмена запроса скидки ---");
         try {
-            JsonNode resp = client.market().purchasingDiscountCancel(itemId);
-            System.out.println("скидка отменена: " + resp.toPrettyString());
+            client.market().purchasingDiscountCancel(itemId);
+            System.out.println("скидка отменена");
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }

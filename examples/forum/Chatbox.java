@@ -2,8 +2,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
+import com.lolzteam.models.*;
 
 public class Chatbox {
     public static void main(String[] args) throws Exception {
@@ -16,56 +16,40 @@ public class Chatbox {
 
         System.out.println("--- chatbox index ---");
         try {
-            JsonNode resp = forum.chatboxIndex(null);
-            JsonNode rooms = resp.path("rooms");
-            System.out.println("комнат: " + rooms.size());
-            for (int i = 0; i < Math.min(3, rooms.size()); i++) {
-                System.out.println("  комната: " + rooms.get(i).path("room_name").asText());
-            }
+            ChatboxIndexResponse resp = forum.chatboxIndex(null);
+            System.out.println("rooms: " + resp.getRooms());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }
 
         System.out.println("\n--- chatbox messages ---");
         try {
-            JsonNode resp = forum.chatboxGetMessages("general", null);
-            System.out.println(resp.path("messages").size() + " сообщений");
+            ChatboxGetMessagesResponse resp = forum.chatboxGetMessages("general", null);
+            System.out.println("messages: " + resp.getMessages());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- chatbox online ---");
         try {
-            JsonNode resp = forum.chatboxOnline(null);
-            JsonNode users = resp.path("users");
-            System.out.println(users.size() + " онлайн");
-            for (int i = 0; i < Math.min(10, users.size()); i++) {
-                JsonNode u = users.get(i);
-                System.out.printf("  %s (id: %d)%n",
-                        u.path("username").asText(), u.path("user_id").asLong());
-            }
+            ChatboxOnlineResponse resp = forum.chatboxOnline(null);
+            System.out.println("online: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- chatbox leaderboard ---");
         try {
-            JsonNode resp = forum.chatboxGetLeaderboard(null);
-            JsonNode lb = resp.path("leaderboard");
-            System.out.println(lb.size() + " пользователей в топе");
-            for (int i = 0; i < Math.min(5, lb.size()); i++) {
-                JsonNode u = lb.get(i);
-                System.out.printf("  %s - %d сообщений%n",
-                        u.path("username").asText(), u.path("message_count").asInt());
-            }
+            ChatboxGetLeaderboardResponse resp = forum.chatboxGetLeaderboard(null);
+            System.out.println("leaderboard: " + resp.getLeaderboard());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- ignore list ---");
         try {
-            JsonNode resp = forum.chatboxGetIgnore();
-            System.out.println(resp.path("ignored").size() + " в игноре");
+            ChatboxGetIgnoreResponse resp = forum.chatboxGetIgnore();
+            System.out.println("ignored: " + resp.getIgnored());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }

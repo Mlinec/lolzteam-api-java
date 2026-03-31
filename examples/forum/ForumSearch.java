@@ -4,11 +4,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
-
-import java.util.HashMap;
-import java.util.Map;
+import com.lolzteam.models.*;
 
 public class ForumSearch {
     public static void main(String[] args) throws Exception {
@@ -22,11 +19,8 @@ public class ForumSearch {
         // Поиск тем
         System.out.println("--- search threads: 'steam' ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("q", "steam");
-            params.put("limit", 5);
-            JsonNode resp = forum.searchThreads(params);
-            System.out.println(resp.toPrettyString());
+            SearchThreadsResponse resp = forum.searchThreads("steam", null, null, null, null, 5L, null);
+            System.out.println("threads: " + resp.getData());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
@@ -34,11 +28,8 @@ public class ForumSearch {
         // Поиск постов
         System.out.println("\n--- search posts: 'гарант' ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("q", "гарант");
-            params.put("limit", 5);
-            JsonNode resp = forum.searchPosts(params);
-            System.out.println(resp.toPrettyString());
+            SearchPostsResponse resp = forum.searchPosts("гарант", null, null, null, null, 5L, null);
+            System.out.println("posts: " + resp.getData());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
@@ -46,11 +37,8 @@ public class ForumSearch {
         // Поиск по тегам
         System.out.println("\n--- search tagged: 'steam' ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("tag", "steam");
-            params.put("limit", 5);
-            JsonNode resp = forum.searchTagged(params);
-            System.out.println(resp.toPrettyString());
+            SearchTaggedResponse resp = forum.searchTagged("steam", null, null, 5L);
+            System.out.println("tagged: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
@@ -58,11 +46,8 @@ public class ForumSearch {
         // Поиск по всему
         System.out.println("\n--- search all: 'аккаунт' ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("q", "аккаунт");
-            params.put("limit", 5);
-            JsonNode resp = forum.searchAll(params);
-            System.out.println(resp.toPrettyString());
+            SearchAllResponse resp = forum.searchAll("аккаунт", null, null, null, null, 5L);
+            System.out.println("all: " + resp.getData());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
@@ -70,8 +55,8 @@ public class ForumSearch {
         // Поиск пользователей
         System.out.println("\n--- search users: 'AS7' ---");
         try {
-            JsonNode resp = forum.searchUsers("AS7");
-            System.out.println(resp.toPrettyString());
+            SearchUsersResponse resp = forum.searchUsers("AS7");
+            System.out.println("users: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
@@ -79,11 +64,8 @@ public class ForumSearch {
         // Поиск постов профиля
         System.out.println("\n--- search profile posts ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("q", "привет");
-            params.put("limit", 5);
-            JsonNode resp = forum.searchProfilePosts(params);
-            System.out.println(resp.toPrettyString());
+            SearchProfilePostsResponse resp = forum.searchProfilePosts("привет", null, null, 5L);
+            System.out.println("profile posts: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }

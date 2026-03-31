@@ -2,8 +2,8 @@
 
 package examples.general;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
+import com.lolzteam.models.*;
 
 public class Basic {
     public static void main(String[] args) throws Exception {
@@ -17,32 +17,34 @@ public class Basic {
 
         System.out.println("--- forum: user #1 ---");
         try {
-            JsonNode user = client.forum().usersGet(1L, null);
-            System.out.println(user.toPrettyString());
+            UsersGetResponse resp = client.forum().usersGet(1L, null);
+            User user = resp.getUser();
+            System.out.println("username: " + user.getUsername());
+            System.out.println("registered: " + user.getUserRegisterDate());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }
 
         System.out.println("\n--- forum: categories ---");
         try {
-            JsonNode cats = client.forum().categoriesList(null, null, null);
-            System.out.println(cats.toPrettyString());
+            CategoriesListResponse cats = client.forum().categoriesList(null, null, null);
+            System.out.println("categories: " + cats.getCategories());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }
 
         System.out.println("\n--- market: categories ---");
         try {
-            JsonNode cats = client.market().categoryList(null);
-            System.out.println(cats.toPrettyString());
+            CategoryListResponse cats = client.market().categoryList(null);
+            System.out.println("categories: " + cats);
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }
 
         System.out.println("\n--- market: payment history ---");
         try {
-            JsonNode payments = client.market().paymentsHistory(null);
-            System.out.println(payments.toPrettyString());
+            PaymentsHistoryResponse payments = client.market().paymentsHistory(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            System.out.println("payments: " + payments);
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }

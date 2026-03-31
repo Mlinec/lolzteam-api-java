@@ -2,8 +2,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
+import com.lolzteam.models.*;
 
 public class Notifications {
     public static void main(String[] args) throws Exception {
@@ -16,18 +16,8 @@ public class Notifications {
 
         System.out.println("--- уведомления ---");
         try {
-            JsonNode resp = forum.notificationsList(null, null, 10L);
-            JsonNode notifs = resp.path("notifications");
-            System.out.println(notifs.size() + " уведомлений");
-            for (int i = 0; i < Math.min(10, notifs.size()); i++) {
-                JsonNode n = notifs.get(i);
-                String status = n.path("notification_is_unread").asBoolean() ? "NEW" : "read";
-                System.out.printf("  [%d] %s - %s (%s)%n",
-                        n.path("notification_id").asLong(),
-                        status,
-                        n.path("notification_type").asText(),
-                        n.path("notification_create_date").asText());
-            }
+            NotificationsListResponse resp = forum.notificationsList(null, null, 10L);
+            System.out.println("notifications: " + resp.getNotifications());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }

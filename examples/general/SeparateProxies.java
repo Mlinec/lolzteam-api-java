@@ -4,8 +4,8 @@
 
 package examples.general;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
+import com.lolzteam.models.*;
 
 import java.time.Duration;
 
@@ -27,16 +27,17 @@ public class SeparateProxies {
 
         System.out.println("--- forum via HTTP proxy ---");
         try {
-            JsonNode user = client.forum().usersGet(1L, null);
-            System.out.println("user: " + user.path("user").path("username").asText());
+            UsersGetResponse resp = client.forum().usersGet(1L, null);
+            User user = resp.getUser();
+            System.out.println("user: " + user.getUsername());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- market via SOCKS5 proxy ---");
         try {
-            JsonNode profile = client.market().profileGet(null);
-            System.out.println("user: " + profile.path("user").path("username").asText());
+            ProfileGetResponse resp = client.market().profileGet(null);
+            System.out.println("profile: " + resp.getUser());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }

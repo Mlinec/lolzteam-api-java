@@ -5,7 +5,7 @@ package examples.market;
 // Работа с конкретным аккаунтом на маркете.
 
 import com.lolzteam.LolzteamClient;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.lolzteam.models.*;
 
 public class MarketItem {
     public static void main(String[] args) throws Exception {
@@ -16,11 +16,11 @@ public class MarketItem {
         // Получить информацию об аккаунте
         System.out.println("--- item #" + itemId + " ---");
         try {
-            JsonNode resp = client.market().managingGet(itemId, null);
-            JsonNode item = resp.path("item");
-            System.out.println("title: " + item.path("title").asText());
-            System.out.println("price: " + item.path("price").asLong());
-            System.out.println("category: " + item.path("category_id").asLong());
+            ManagingGetResponse resp = client.market().managingGet(itemId, null);
+            Item item = resp.getItem();
+            System.out.println("title: " + item.getTitle());
+            System.out.println("price: " + item.getPrice());
+            System.out.println("category: " + item.getCategoryId());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
@@ -28,8 +28,8 @@ public class MarketItem {
         // AI-оценка цены
         System.out.println("\n--- AI price ---");
         try {
-            JsonNode resp = client.market().managingAIPrice(itemId);
-            System.out.println("ai price: " + resp.path("price").asLong());
+            ManagingAIPriceResponse resp = client.market().managingAIPrice(itemId);
+            System.out.println("ai price: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
@@ -37,8 +37,8 @@ public class MarketItem {
         // Проверить гарантию
         System.out.println("\n--- guarantee check ---");
         try {
-            JsonNode resp = client.market().managingCheckGuarantee(itemId);
-            System.out.println(resp.toPrettyString());
+            ManagingCheckGuaranteeResponse resp = client.market().managingCheckGuarantee(itemId);
+            System.out.println("guarantee: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }

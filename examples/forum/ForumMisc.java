@@ -4,11 +4,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
-
-import java.util.HashMap;
-import java.util.Map;
+import com.lolzteam.models.*;
 
 public class ForumMisc {
     public static void main(String[] args) throws Exception {
@@ -21,101 +18,80 @@ public class ForumMisc {
 
         System.out.println("--- notifications ---");
         try {
-            JsonNode resp = forum.notificationsList(null, null, 5L);
-            System.out.println(resp.toPrettyString());
+            NotificationsListResponse resp = forum.notificationsList(null, null, 5L);
+            System.out.println("notifications: " + resp.getNotifications());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- conversations ---");
         try {
-            JsonNode resp = forum.conversationsList(null, null, 5L);
-            JsonNode convs = resp.path("conversations");
-            System.out.println(convs.size() + " conversations");
-
-            if (convs.size() > 0) {
-                long convId = convs.get(0).path("conversation_id").asLong();
-
-                System.out.println("\n--- conversation #" + convId + " ---");
-                try {
-                    JsonNode conv = forum.conversationsGet(convId);
-                    System.out.println(conv.toPrettyString());
-                } catch (Exception e2) {
-                    System.err.println("  skip: " + e2.getMessage());
-                }
-
-                System.out.println("\n--- messages in #" + convId + " ---");
-                try {
-                    JsonNode msgs = forum.conversationsMessagesList(convId, null);
-                    System.out.println(msgs.path("messages").size() + " msgs");
-                } catch (Exception e2) {
-                    System.err.println("  skip: " + e2.getMessage());
-                }
-            }
+            ConversationsListResponse resp = forum.conversationsList(null, null, 5L);
+            System.out.println("conversations: " + resp.getConversations());
         } catch (Exception e) {
             System.err.println("  skip (может быть 403): " + e.getMessage());
         }
 
         System.out.println("\n--- chatbox ---");
         try {
-            JsonNode resp = forum.chatboxIndex(null);
-            System.out.println(resp.toPrettyString());
+            ChatboxIndexResponse resp = forum.chatboxIndex(null);
+            System.out.println("chatbox: " + resp.getRooms());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- chatbox leaderboard ---");
         try {
-            JsonNode resp = forum.chatboxGetLeaderboard(null);
-            System.out.println(resp.toPrettyString());
+            ChatboxGetLeaderboardResponse resp = forum.chatboxGetLeaderboard(null);
+            System.out.println("leaderboard: " + resp.getLeaderboard());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- popular tags ---");
         try {
-            JsonNode resp = forum.tagsPopular();
-            System.out.println(resp.toPrettyString());
+            TagsPopularResponse resp = forum.tagsPopular();
+            System.out.println("tags: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- tags search: cs ---");
         try {
-            JsonNode resp = forum.tagsFind("cs");
-            System.out.println(resp.toPrettyString());
+            TagsFindResponse resp = forum.tagsFind("cs");
+            System.out.println("found: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- forms ---");
         try {
-            JsonNode resp = forum.formsList(null);
-            System.out.println(resp.toPrettyString());
+            FormsListResponse resp = forum.formsList(null);
+            System.out.println("forms: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- feed options ---");
         try {
-            JsonNode resp = forum.forumsGetFeedOptions();
-            System.out.println(resp.toPrettyString());
+            ForumsGetFeedOptionsResponse resp = forum.forumsGetFeedOptions();
+            System.out.println("feed options: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- ignored users ---");
         try {
-            JsonNode resp = forum.usersIgnored(null);
-            System.out.println(resp.toPrettyString());
+            UsersIgnoredResponse resp = forum.usersIgnored(null);
+            System.out.println("ignored: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- my likes ---");
         try {
-            JsonNode resp = forum.usersLikes(1L, null);
-            System.out.println(resp.toPrettyString());
+            UsersLikesResponse resp = forum.usersLikes(1L, null, null, null, null, null, null, null);
+            System.out.println("likes: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }

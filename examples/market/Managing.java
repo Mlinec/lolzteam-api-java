@@ -5,7 +5,7 @@ package examples.market;
 // Управление своим лотом на маркете.
 
 import com.lolzteam.LolzteamClient;
-import com.fasterxml.jackson.databind.JsonNode;
+import com.lolzteam.models.*;
 
 public class Managing {
     public static void main(String[] args) throws Exception {
@@ -15,12 +15,11 @@ public class Managing {
 
         System.out.println("--- информация о лоте #" + itemId + " ---");
         try {
-            JsonNode resp = client.market().managingGet(itemId, null);
-            JsonNode item = resp.path("item");
-            System.out.println("title: " + item.path("title").asText());
-            System.out.println("price: " + item.path("price").asLong() + " руб");
-            System.out.println("category: " + item.path("category_id").asLong());
-            System.out.println("views: " + item.path("view_count").asLong());
+            ManagingGetResponse resp = client.market().managingGet(itemId, null);
+            Item item = resp.getItem();
+            System.out.println("title: " + item.getTitle());
+            System.out.println("price: " + item.getPrice());
+            System.out.println("category: " + item.getCategoryId());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
             return;
@@ -28,40 +27,40 @@ public class Managing {
 
         System.out.println("\n--- AI-оценка цены ---");
         try {
-            JsonNode resp = client.market().managingAIPrice(itemId);
-            System.out.println("рекомендуемая цена: " + resp.path("price").asLong() + " руб");
+            ManagingAIPriceResponse resp = client.market().managingAIPrice(itemId);
+            System.out.println("ai price: " + resp);
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- проверка гарантии ---");
         try {
-            JsonNode resp = client.market().managingCheckGuarantee(itemId);
-            System.out.println("гарантия: " + resp.toPrettyString());
+            ManagingCheckGuaranteeResponse resp = client.market().managingCheckGuarantee(itemId);
+            System.out.println("guarantee: " + resp);
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- добавить в избранное ---");
         try {
-            JsonNode resp = client.market().managingFavorite(itemId);
-            System.out.println("добавлено: " + resp.toPrettyString());
+            client.market().managingFavorite(itemId);
+            System.out.println("added to favorites");
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- удалить из избранного ---");
         try {
-            JsonNode resp = client.market().managingUnfavorite(itemId);
-            System.out.println("удалено: " + resp.toPrettyString());
+            client.market().managingUnfavorite(itemId);
+            System.out.println("removed from favorites");
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- поднять лот (bump) ---");
         try {
-            JsonNode resp = client.market().managingBump(itemId);
-            System.out.println("поднят: " + resp.toPrettyString());
+            client.market().managingBump(itemId);
+            System.out.println("bumped");
         } catch (Exception e) {
             System.err.println("skip (возможно, слишком рано): " + e.getMessage());
         }

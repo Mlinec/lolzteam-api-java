@@ -2,8 +2,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
+import com.lolzteam.models.*;
 
 public class ForumCategories {
     public static void main(String[] args) throws Exception {
@@ -15,68 +15,67 @@ public class ForumCategories {
         var forum = client.forum();
 
         System.out.println("--- categories ---");
-        JsonNode cats = forum.categoriesList(null, null, null);
-        System.out.println("total: " + cats.path("categories").size());
+        CategoriesListResponse cats = forum.categoriesList(null, null, null);
+        System.out.println("categories: " + cats.getCategories());
 
         System.out.println("\n--- category #1 ---");
         try {
-            JsonNode cat = forum.categoriesGet(1L);
-            System.out.println(cat.toPrettyString());
+            CategoriesGetResponse cat = forum.categoriesGet(1L);
+            System.out.println("category: " + cat.getCategory());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- forums ---");
-        JsonNode forums = forum.forumsList(null, null, null);
-        JsonNode forumsList = forums.path("forums");
-        System.out.println("total: " + forumsList.size());
+        ForumsListResponse forums = forum.forumsList(null, null, null);
+        System.out.println("forums: " + forums.getForums());
 
-        long forumId = forumsList.size() > 0 ? forumsList.get(0).path("forum_id").asLong() : 1L;
+        long forumId = 1L;
 
         System.out.println("\n--- forum #" + forumId + " ---");
         try {
-            JsonNode f = forum.forumsGet(forumId);
-            System.out.println(f.toPrettyString());
+            ForumsGetResponse f = forum.forumsGet(forumId);
+            System.out.println("forum: " + f.getForum());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- grouped forums ---");
         try {
-            JsonNode grouped = forum.forumsGrouped();
-            System.out.println(grouped.toPrettyString());
+            ForumsGroupedResponse grouped = forum.forumsGrouped();
+            System.out.println("grouped: " + grouped);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- navigation ---");
         try {
-            JsonNode nav = forum.navigationList(null);
-            System.out.println(nav.toPrettyString());
+            NavigationListResponse nav = forum.navigationList(null);
+            System.out.println("navigation: " + nav);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- pages ---");
         try {
-            JsonNode pages = forum.pagesList(null, null);
-            System.out.println(pages.toPrettyString());
+            PagesListResponse pages = forum.pagesList(null, null);
+            System.out.println("pages: " + pages);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- followed forums ---");
         try {
-            JsonNode followed = forum.forumsFollowed(null);
-            System.out.println(followed.toPrettyString());
+            ForumsFollowedResponse followed = forum.forumsFollowed(null);
+            System.out.println("followed: " + followed);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- link forums ---");
         try {
-            JsonNode links = forum.linksList();
-            System.out.println(links.toPrettyString());
+            LinksListResponse links = forum.linksList();
+            System.out.println("links: " + links);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }

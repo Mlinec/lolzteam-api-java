@@ -4,11 +4,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
-
-import java.util.HashMap;
-import java.util.Map;
+import com.lolzteam.models.*;
 
 public class Activity {
     public static void main(String[] args) throws Exception {
@@ -26,76 +23,52 @@ public class Activity {
 
         System.out.println("--- профиль ---");
         try {
-            JsonNode resp = forum.usersGet(userId, null);
-            JsonNode user = resp.path("user");
-            System.out.println("username: " + user.path("username").asText());
-            System.out.println("регистрация: " + user.path("user_register_date").asText());
-            System.out.println("сообщений: " + user.path("user_message_count").asInt());
-            System.out.println("лайков: " + user.path("user_like_count").asInt());
+            UsersGetResponse resp = forum.usersGet(userId, null);
+            User user = resp.getUser();
+            System.out.println("username: " + user.getUsername());
+            System.out.println("регистрация: " + user.getUserRegisterDate());
+            System.out.println("сообщений: " + user.getUserMessageCount());
+            System.out.println("лайков: " + user.getUserLikeCount());
         } catch (Exception e) {
             System.err.println("err: " + e.getMessage());
         }
 
         System.out.println("\n--- последние посты ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("user_id", String.valueOf(userId));
-            params.put("limit", 5);
-            JsonNode resp = forum.searchPosts(params);
-            JsonNode data = resp.path("data");
-            System.out.println(data.size() + " постов");
-            for (int i = 0; i < Math.min(5, data.size()); i++) {
-                JsonNode post = data.get(i);
-                System.out.printf("  [%d] в треде #%d - %d лайков%n",
-                        post.path("post_id").asLong(),
-                        post.path("thread_id").asLong(),
-                        post.path("post_like_count").asInt());
-            }
+            SearchPostsResponse resp = forum.searchPosts(null, null, null, userId, null, 5L, null);
+            System.out.println("posts: " + resp.getData());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- созданные треды ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("creator_user_id", userId);
-            params.put("limit", 5);
-            JsonNode resp = forum.threadsList(params);
-            JsonNode threads = resp.path("threads");
-            System.out.println(threads.size() + " тредов");
-            for (int i = 0; i < Math.min(5, threads.size()); i++) {
-                JsonNode t = threads.get(i);
-                System.out.printf("  [%d] %s - %d просмотров%n",
-                        t.path("thread_id").asLong(),
-                        t.path("thread_title").asText(),
-                        t.path("thread_view_count").asInt());
-            }
+            ThreadsListResponse resp = forum.threadsList(null, null, null, null, null, null, userId, null, null, null, null, null, 5L, null, null, null, null, null);
+            System.out.println("threads: " + resp.getThreads());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- посты на стене ---");
         try {
-            Map<String, Object> params = new HashMap<>();
-            params.put("limit", 5);
-            JsonNode resp = forum.profilePostsList(userId, params);
-            System.out.println(resp.path("profile_posts").size() + " постов на стене");
+            ProfilePostsListResponse resp = forum.profilePostsList(userId, null, null, 5L, null);
+            System.out.println("profile posts: " + resp.getProfilePosts());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- подписчики ---");
         try {
-            JsonNode resp = forum.usersFollowers(userId, null, null, null);
-            System.out.println(resp.path("users").size() + " подписчиков");
+            UsersFollowersResponse resp = forum.usersFollowers(userId, null, null, null);
+            System.out.println("followers: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }
 
         System.out.println("\n--- подписки ---");
         try {
-            JsonNode resp = forum.usersFollowings(userId, null, null, null);
-            System.out.println(resp.path("users").size() + " подписок");
+            UsersFollowingsResponse resp = forum.usersFollowings(userId, null, null, null);
+            System.out.println("followings: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("skip: " + e.getMessage());
         }

@@ -5,8 +5,7 @@ package examples.market;
 // Профиль, баланс, история, корзина, избранное и т.д.
 
 import com.lolzteam.LolzteamClient;
-import com.fasterxml.jackson.databind.JsonNode;
-import java.util.Map;
+import com.lolzteam.models.*;
 
 public class MarketProfile {
     public static void main(String[] args) throws Exception {
@@ -15,113 +14,104 @@ public class MarketProfile {
 
         System.out.println("--- profile ---");
         try {
-            JsonNode resp = client.market().profileGet(null);
-            JsonNode user = resp.path("user");
-            System.out.println(user.path("username").asText() + " (id: " + user.path("user_id").asLong() + ")");
+            ProfileGetResponse resp = client.market().profileGet(null);
+            System.out.println("profile: " + resp.getUser());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- payments ---");
         try {
-            JsonNode resp = client.market().paymentsHistory(Map.of());
-            System.out.println(resp.toPrettyString());
+            PaymentsHistoryResponse resp = client.market().paymentsHistory(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            System.out.println("payments: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- currency ---");
         try {
-            JsonNode resp = client.market().paymentsCurrency();
-            System.out.println(resp.toPrettyString());
+            PaymentsCurrencyResponse resp = client.market().paymentsCurrency();
+            System.out.println("currency: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- balance ---");
         try {
-            JsonNode resp = client.market().paymentsBalanceList();
-            System.out.println(resp.toPrettyString());
+            var resp = client.market().paymentsBalanceList();
+            System.out.println("balance: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- favorites ---");
         try {
-            JsonNode resp = client.market().listFavorites(Map.of());
-            System.out.println("total: " + resp.path("totalItems").asLong());
+            ItemList resp = client.market().listFavorites(null, null, null, null, null, null, null, null, null, null, null, null);
+            System.out.println("favorites: " + resp.getItems());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- orders ---");
         try {
-            JsonNode resp = client.market().listOrders(Map.of());
-            System.out.println("total: " + resp.path("totalItems").asLong());
+            ItemList resp = client.market().listOrders(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            System.out.println("orders: " + resp.getItems());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- my items ---");
         try {
-            JsonNode resp = client.market().listUser(Map.of());
-            System.out.println("total: " + resp.path("totalItems").asLong());
+            ItemList resp = client.market().listUser(null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null, null);
+            System.out.println("items: " + resp.getItems());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- viewed ---");
         try {
-            JsonNode resp = client.market().listViewed(Map.of());
-            System.out.println("total: " + resp.path("totalItems").asLong());
-        } catch (Exception e) {
-            System.err.println("  err: " + e.getMessage());
-        }
-
-        System.out.println("\n--- cart ---");
-        try {
-            JsonNode resp = client.market().cartGet(Map.of());
-            System.out.println(resp.toPrettyString());
+            ItemList resp = client.market().listViewed(null, null, null, null, null, null, null, null, null, null, null, null);
+            System.out.println("viewed: " + resp.getItems());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- states ---");
         try {
-            JsonNode resp = client.market().listStates(null);
-            System.out.println(resp.toPrettyString());
+            ListStatesResponse resp = client.market().listStates(null);
+            System.out.println("states: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- proxy ---");
         try {
-            JsonNode resp = client.market().proxyGet();
-            System.out.println(resp.toPrettyString());
+            ProxyGetResponse resp = client.market().proxyGet();
+            System.out.println("proxy: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- payout services ---");
         try {
-            JsonNode resp = client.market().paymentsPayoutServices();
-            System.out.println(resp.toPrettyString());
+            PaymentsPayoutServicesResponse resp = client.market().paymentsPayoutServices();
+            System.out.println("services: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- discounts ---");
         try {
-            JsonNode resp = client.market().customDiscountsGet();
-            System.out.println(resp.toPrettyString());
+            CustomDiscountsGetResponse resp = client.market().customDiscountsGet();
+            System.out.println("discounts: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
         System.out.println("\n--- auto-payments ---");
         try {
-            JsonNode resp = client.market().autoPaymentsList();
-            System.out.println(resp.toPrettyString());
+            AutoPaymentsListResponse resp = client.market().autoPaymentsList();
+            System.out.println("auto-payments: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }

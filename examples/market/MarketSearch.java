@@ -5,8 +5,7 @@ package examples.market;
 // Поиск аккаунтов на маркете с фильтрами.
 
 import com.lolzteam.LolzteamClient;
-import com.fasterxml.jackson.databind.JsonNode;
-import java.util.Map;
+import com.lolzteam.models.*;
 
 public class MarketSearch {
     public static void main(String[] args) throws Exception {
@@ -16,10 +15,21 @@ public class MarketSearch {
         // Steam аккаунты с фильтром по цене
         System.out.println("--- steam: 10-50 RUB ---");
         try {
-            JsonNode resp = client.market().categorySteam(Map.of(
-                "pmin", 10, "pmax", 50, "page", 1
-            ));
-            System.out.println("total: " + resp.path("totalItems").asLong());
+            CategorySteamResponse resp = client.market().categorySteam(
+                1L, 10L, 50L, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null);
+            System.out.println("items: " + resp.getItems());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
@@ -27,37 +37,15 @@ public class MarketSearch {
         // Telegram аккаунты
         System.out.println("\n--- telegram: page 1 ---");
         try {
-            JsonNode resp = client.market().categoryTelegram(Map.of("page", 1));
-            System.out.println("total: " + resp.path("totalItems").asLong());
-        } catch (Exception e) {
-            System.err.println("  err: " + e.getMessage());
-        }
-
-        // Discord аккаунты с фильтром по цене
-        System.out.println("\n--- discord: 5-100 RUB ---");
-        try {
-            JsonNode resp = client.market().categoryDiscord(Map.of(
-                "pmin", 5, "pmax", 100, "page", 1
-            ));
-            System.out.println("total: " + resp.path("totalItems").asLong());
-        } catch (Exception e) {
-            System.err.println("  err: " + e.getMessage());
-        }
-
-        // VPN аккаунты
-        System.out.println("\n--- vpn ---");
-        try {
-            JsonNode resp = client.market().categoryVpn(Map.of("page", 1));
-            System.out.println("total: " + resp.path("totalItems").asLong());
-        } catch (Exception e) {
-            System.err.println("  err: " + e.getMessage());
-        }
-
-        // ChatGPT аккаунты
-        System.out.println("\n--- chatgpt ---");
-        try {
-            JsonNode resp = client.market().categoryChatGPT(Map.of("page", 1));
-            System.out.println("total: " + resp.path("totalItems").asLong());
+            CategoryTelegramResponse resp = client.market().categoryTelegram(
+                1L, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null, null, null, null, null, null, null, null,
+                null, null);
+            System.out.println("items: " + resp.getItems());
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
@@ -65,17 +53,17 @@ public class MarketSearch {
         // Параметры категории (какие фильтры доступны)
         System.out.println("\n--- steam category params ---");
         try {
-            JsonNode resp = client.market().categoryParams("steam");
-            System.out.println(resp.toPrettyString());
+            CategoryParamsResponse resp = client.market().categoryParams("steam");
+            System.out.println("params: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }
 
-        // Поиск по всем категориям
-        System.out.println("\n--- all categories: page 1 ---");
+        // Список категорий
+        System.out.println("\n--- category list ---");
         try {
-            JsonNode resp = client.market().categoryAll(Map.of("page", 1));
-            System.out.println(resp.toPrettyString());
+            CategoryListResponse resp = client.market().categoryList(null);
+            System.out.println("categories: " + resp);
         } catch (Exception e) {
             System.err.println("  err: " + e.getMessage());
         }

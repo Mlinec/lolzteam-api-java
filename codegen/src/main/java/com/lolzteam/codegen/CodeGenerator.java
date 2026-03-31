@@ -126,6 +126,10 @@ public class CodeGenerator {
             }
         }
         String result = sb.toString();
+        // Handle names starting with a digit (e.g. "2fa" → "_2fa")
+        if (!result.isEmpty() && Character.isDigit(result.charAt(0))) {
+            result = "_" + result;
+        }
         // Java reserved words
         switch (result) {
             case "class": return "clazz";
@@ -430,18 +434,387 @@ public class CodeGenerator {
         return endpoints;
     }
 
+    // ── Type mapping for models ──
+
+    /**
+     * Map a parameter's javaType to a method-signature type.
+     * Lists stay as-is; binary → File; everything else → boxed type.
+     */
+    static String paramType(Param p) {
+        if (p.javaType.startsWith("java.util.List<")) return p.javaType;
+        if ("binary".equals(p.format)) return "java.io.File";
+        return p.javaType;
+    }
+
+    /**
+     * Map an OpenAPI schema to a Java model type name, resolving $ref to known model classes.
+     */
+    static String jsonTypeToJavaModel(JsonNode schema, JsonNode root, Set<String> knownModels, boolean nullable) {
+        if (schema == null || schema.isNull() || schema.isMissingNode()) return "JsonNode";
+
+        if (schema.has("$ref")) {
+            String ref = schema.get("$ref").asText();
+            String typeName = ref.contains("/") ? ref.substring(ref.lastIndexOf('/') + 1) : ref;
+            String sanitized = sanitizeModelName(typeName);
+            if (knownModels.contains(sanitized)) {
+                return sanitized;
+            }
+            // Resolve and check properties
+            JsonNode resolved = resolveRef(root, ref);
+            Map<String, JsonNode> props = collectObjectProperties(resolved, root);
+            if (!props.isEmpty()) {
+                return sanitized;
+            }
+            return "JsonNode";
+        }
+
+        if (schema.has("allOf") && schema.get("allOf").isArray()) {
+            JsonNode first = schema.get("allOf").get(0);
+            if (first != null) return jsonTypeToJavaModel(first, root, knownModels, nullable);
+        }
+
+        if (schema.has("anyOf") && schema.get("anyOf").isArray()) {
+            for (JsonNode item : schema.get("anyOf")) {
+                if (item.has("type") && "null".equals(item.get("type").asText())) continue;
+                return jsonTypeToJavaModel(item, root, knownModels, nullable);
+            }
+        }
+
+        if (schema.has("type") && schema.get("type").isArray()) {
+            for (JsonNode t : schema.get("type")) {
+                if ("null".equals(t.asText())) continue;
+                return mapSimpleTypeModel(t.asText(), schema, root, knownModels);
+            }
+        }
+
+        String type = schema.has("type") ? schema.get("type").asText() : null;
+        if (type == null) return "JsonNode";
+        return mapSimpleTypeModel(type, schema, root, knownModels);
+    }
+
+    private static String mapSimpleTypeModel(String type, JsonNode schema, JsonNode root, Set<String> knownModels) {
+        switch (type) {
+            case "integer": return "Long";
+            case "number": return "Double";
+            case "boolean": return "Boolean";
+            case "string": return "String";
+            case "array": {
+                JsonNode items = schema.get("items");
+                String inner = jsonTypeToJavaModel(items, root, knownModels, false);
+                return "java.util.List<" + inner + ">";
+            }
+            case "object": return "JsonNode";
+            default: return "JsonNode";
+        }
+    }
+
+    /**
+     * Clean up a schema name for use as a Java class name.
+     * "Resp_UserModel" → "User", "Resp_SystemInfo" → "SystemInfo"
+     */
+    static String sanitizeModelName(String name) {
+        String cleaned = name.replace("Resp_", "").replace("Model", "");
+        return toUpperCamelCase(cleaned);
+    }
+
+    /**
+     * Generate a response type name from an operationId.
+     * "Users.Get" → "UsersGetResponse"
+     */
+    static String responseTypeFromOpId(String opId) {
+        String base = toUpperCamelCase(opId.replace('.', '_'));
+        return base + "Response";
+    }
+
+    /**
+     * Extract the 200-response JSON schema from an endpoint's details node.
+     * Looks at responses.200.content.application/json.schema (or 201, or first 2xx).
+     */
+    static JsonNode getResponseSchema(JsonNode details) {
+        JsonNode responses = details.get("responses");
+        if (responses == null || !responses.isObject()) return null;
+
+        JsonNode resp = responses.get("200");
+        if (resp == null) resp = responses.get("201");
+        if (resp == null) {
+            // Find first 2xx
+            Iterator<Map.Entry<String, JsonNode>> it = responses.fields();
+            while (it.hasNext()) {
+                Map.Entry<String, JsonNode> e = it.next();
+                if (e.getKey().startsWith("2")) {
+                    resp = e.getValue();
+                    break;
+                }
+            }
+        }
+        if (resp == null) return null;
+
+        JsonNode content = resp.get("content");
+        if (content == null) return null;
+        JsonNode json = content.get("application/json");
+        if (json == null) return null;
+        return json.get("schema");
+    }
+
+    /**
+     * Get response schema, resolving $ref against root if needed.
+     * Returns null if no suitable schema found.
+     */
+    static JsonNode getResponseSchemaFromRoot(JsonNode details, JsonNode root) {
+        JsonNode schema = getResponseSchema(details);
+        if (schema == null) return null;
+        return resolvedSchema(schema, root);
+    }
+
+    // ── Model extraction ──
+
+    /**
+     * Extract component schemas (from components/schemas) as SchemaModel objects.
+     */
+    static List<SchemaModel> extractComponentSchemas(JsonNode root, Set<String> knownModels) {
+        List<SchemaModel> models = new ArrayList<>();
+        JsonNode schemas = root.path("components").path("schemas");
+        if (!schemas.isObject()) return models;
+
+        Iterator<Map.Entry<String, JsonNode>> it = schemas.fields();
+        while (it.hasNext()) {
+            Map.Entry<String, JsonNode> entry = it.next();
+            String name = entry.getKey();
+            JsonNode schema = entry.getValue();
+
+            String javaName = sanitizeModelName(name);
+            Map<String, JsonNode> props = collectObjectProperties(schema, root);
+            if (props.isEmpty()) continue;
+
+            Set<String> required = requiredFieldsForSchema(schema, root);
+            List<SchemaField> fields = new ArrayList<>();
+
+            for (Map.Entry<String, JsonNode> prop : props.entrySet()) {
+                String fieldName = prop.getKey();
+                JsonNode fieldSchema = prop.getValue();
+                boolean isRequired = required.contains(fieldName);
+
+                String javaType = jsonTypeToJavaModel(fieldSchema, root, knownModels, !isRequired);
+                String desc = fieldSchema.has("description") ? fieldSchema.get("description").asText() : null;
+
+                fields.add(new SchemaField(fieldName, sanitizeFieldName(fieldName), javaType, isRequired, desc));
+            }
+
+            models.add(new SchemaModel(name, javaName, fields));
+        }
+        return models;
+    }
+
+    /**
+     * Extract response models from inline 200-response schemas in all endpoints.
+     */
+    static List<SchemaModel> extractResponseModels(JsonNode root, Set<String> knownModels) {
+        List<SchemaModel> models = new ArrayList<>();
+        JsonNode paths = root.get("paths");
+        if (paths == null) return models;
+
+        Iterator<Map.Entry<String, JsonNode>> pathIt = paths.fields();
+        while (pathIt.hasNext()) {
+            Map.Entry<String, JsonNode> pathEntry = pathIt.next();
+            JsonNode methods = pathEntry.getValue();
+
+            Iterator<Map.Entry<String, JsonNode>> methodIt = methods.fields();
+            while (methodIt.hasNext()) {
+                Map.Entry<String, JsonNode> methodEntry = methodIt.next();
+                String method = methodEntry.getKey();
+                if (!Arrays.asList("get", "post", "put", "delete", "patch").contains(method)) continue;
+                JsonNode details = methodEntry.getValue();
+
+                if (!details.has("operationId")) continue;
+                String opId = details.get("operationId").asText();
+
+                JsonNode schema = getResponseSchema(details);
+                if (schema == null) continue;
+
+                // Skip $ref responses — they are handled by component schemas
+                if (schema.has("$ref")) continue;
+
+                // Resolve through allOf/anyOf if needed
+                JsonNode resolved = resolvedSchema(schema, root);
+                Map<String, JsonNode> props = collectObjectProperties(resolved, root);
+                if (props.isEmpty()) continue;
+
+                String className = responseTypeFromOpId(opId);
+                Set<String> required = requiredFieldsForSchema(resolved, root);
+                List<SchemaField> fields = new ArrayList<>();
+
+                for (Map.Entry<String, JsonNode> prop : props.entrySet()) {
+                    String fieldName = prop.getKey();
+                    JsonNode fieldSchema = prop.getValue();
+                    boolean isRequired = required.contains(fieldName);
+
+                    String javaType = jsonTypeToJavaModel(fieldSchema, root, knownModels, !isRequired);
+                    String desc = fieldSchema.has("description") ? fieldSchema.get("description").asText() : null;
+
+                    fields.add(new SchemaField(fieldName, sanitizeFieldName(fieldName), javaType, isRequired, desc));
+                }
+
+                models.add(new SchemaModel(opId, className, fields));
+            }
+        }
+        return models;
+    }
+
+    /**
+     * Determine the response type for an endpoint.
+     */
+    static String resolveResponseType(JsonNode details, JsonNode root, Set<String> knownModels) {
+        if (!details.has("operationId")) return "JsonNode";
+        String opId = details.get("operationId").asText();
+
+        JsonNode schema = getResponseSchema(details);
+        if (schema == null) return "JsonNode";
+
+        // $ref → component type
+        if (schema.has("$ref")) {
+            String ref = schema.get("$ref").asText();
+            String typeName = ref.contains("/") ? ref.substring(ref.lastIndexOf('/') + 1) : ref;
+            String sanitized = sanitizeModelName(typeName);
+            if (knownModels.contains(sanitized)) return sanitized;
+            return "JsonNode";
+        }
+
+        // Inline object → generated response model
+        String candidate = responseTypeFromOpId(opId);
+        if (knownModels.contains(candidate)) return candidate;
+
+        // Fallback
+        return "JsonNode";
+    }
+
+    /**
+     * Overloaded endpoint extraction that also resolves response types.
+     */
+    static List<Endpoint> extractEndpoints(JsonNode root, Set<String> allModelNames) {
+        List<Endpoint> endpoints = extractEndpoints(root);
+        // Resolve response types for each endpoint
+        JsonNode paths = root.get("paths");
+        if (paths == null) return endpoints;
+
+        // Build a map of operationId -> details for quick lookup
+        Map<String, JsonNode> detailsMap = new LinkedHashMap<>();
+        Iterator<Map.Entry<String, JsonNode>> pathIt = paths.fields();
+        while (pathIt.hasNext()) {
+            Map.Entry<String, JsonNode> pathEntry = pathIt.next();
+            JsonNode methods = pathEntry.getValue();
+            Iterator<Map.Entry<String, JsonNode>> methodIt = methods.fields();
+            while (methodIt.hasNext()) {
+                Map.Entry<String, JsonNode> methodEntry = methodIt.next();
+                JsonNode details = methodEntry.getValue();
+                if (details.has("operationId")) {
+                    detailsMap.put(details.get("operationId").asText(), details);
+                }
+            }
+        }
+
+        for (Endpoint ep : endpoints) {
+            JsonNode details = detailsMap.get(ep.operationId);
+            if (details != null) {
+                ep.responseType = resolveResponseType(details, root, allModelNames);
+            }
+        }
+
+        return endpoints;
+    }
+
     // ── Code generation ──
 
-    static String generateApiClass(List<Endpoint> endpoints, String prefix, String className) {
+    /**
+     * Generate a Java POJO model class with Jackson annotations.
+     */
+    static String generateModelClass(SchemaModel model, String pkg) {
         StringBuilder sb = new StringBuilder();
-        String pkg = "com.lolzteam." + prefix.toLowerCase();
         sb.append("package ").append(pkg).append(";\n\n");
+        sb.append("import com.fasterxml.jackson.annotation.JsonIgnoreProperties;\n");
+        sb.append("import com.fasterxml.jackson.annotation.JsonProperty;\n");
+        sb.append("import com.fasterxml.jackson.databind.JsonNode;\n\n");
+
+        sb.append("/**\n");
+        sb.append(" * Auto-generated model from the LOLZTEAM API.\n");
+        sb.append(" * DO NOT EDIT — regenerate with codegen.\n");
+        sb.append(" */\n");
+        sb.append("@JsonIgnoreProperties(ignoreUnknown = true)\n");
+        sb.append("public class ").append(model.javaClassName).append(" {\n\n");
+
+        // Fields
+        for (SchemaField field : model.fields) {
+            if (field.description != null) {
+                sb.append("    /** ").append(escapeJavadoc(field.description)).append(" */\n");
+            }
+            sb.append("    @JsonProperty(\"").append(field.jsonPropertyName).append("\")\n");
+            sb.append("    private ").append(field.javaType).append(" ").append(field.javaName).append(";\n\n");
+        }
+
+        // Default constructor
+        sb.append("    public ").append(model.javaClassName).append("() {}\n\n");
+
+        // Getters and setters
+        for (SchemaField field : model.fields) {
+            String capitalized = Character.toUpperCase(field.javaName.charAt(0)) + field.javaName.substring(1);
+
+            // Getter
+            sb.append("    public ").append(field.javaType).append(" get").append(capitalized).append("() {\n");
+            sb.append("        return ").append(field.javaName).append(";\n");
+            sb.append("    }\n\n");
+
+            // Setter
+            sb.append("    public void set").append(capitalized).append("(").append(field.javaType).append(" ").append(field.javaName).append(") {\n");
+            sb.append("        this.").append(field.javaName).append(" = ").append(field.javaName).append(";\n");
+            sb.append("    }\n\n");
+        }
+
+        // toString
+        sb.append("    @Override\n");
+        sb.append("    public String toString() {\n");
+        sb.append("        return \"").append(model.javaClassName).append("{\" +\n");
+        for (int i = 0; i < model.fields.size(); i++) {
+            SchemaField f = model.fields.get(i);
+            sb.append("            \"");
+            if (i > 0) sb.append(", ");
+            sb.append(f.javaName).append("=\" + ").append(f.javaName);
+            if (i < model.fields.size() - 1) {
+                sb.append(" +\n");
+            } else {
+                sb.append(" +\n");
+            }
+        }
+        sb.append("            \"}\";\n");
+        sb.append("    }\n");
+
+        sb.append("}\n");
+        return sb.toString();
+    }
+
+    /**
+     * Generate a full API class (ForumApi / MarketApi) with typed response methods.
+     */
+    static String generateApiClass(List<Endpoint> endpoints, String prefix, String className, Set<String> allModelNames) {
+        StringBuilder sb = new StringBuilder();
+        sb.append("package com.lolzteam.").append(prefix).append(";\n\n");
+
+        // Collect all model imports needed
+        Set<String> modelImports = new TreeSet<>();
+        for (Endpoint ep : endpoints) {
+            if (!"JsonNode".equals(ep.responseType)) {
+                modelImports.add(ep.responseType);
+            }
+        }
+
         sb.append("import com.fasterxml.jackson.databind.JsonNode;\n");
         sb.append("import com.lolzteam.ApiClient;\n");
         sb.append("import com.lolzteam.LolzteamException;\n");
+        if (!modelImports.isEmpty()) {
+            sb.append("import com.lolzteam.models.*;\n");
+        }
         sb.append("import okhttp3.*;\n\n");
         sb.append("import java.util.ArrayList;\n");
         sb.append("import java.util.List;\n\n");
+
         sb.append("/**\n");
         sb.append(" * Auto-generated ").append(prefix).append(" API methods.\n");
         sb.append(" * DO NOT EDIT — regenerate with codegen.\n");
@@ -464,7 +837,7 @@ public class CodeGenerator {
         for (Map.Entry<String, List<Endpoint>> entry : byTag.entrySet()) {
             sb.append("\n    // ── ").append(entry.getKey()).append(" ──\n");
             for (Endpoint ep : entry.getValue()) {
-                generateMethod(sb, ep, prefix);
+                generateMethod(sb, ep, prefix, allModelNames);
             }
         }
 
@@ -472,268 +845,201 @@ public class CodeGenerator {
         return sb.toString();
     }
 
-    static void generateMethod(StringBuilder sb, Endpoint ep, String prefix) {
-        String fnName = methodNameFromOpId(ep.operationId);
-
+    /**
+     * Generate a single API method within the API class.
+     */
+    static void generateMethod(StringBuilder sb, Endpoint ep, String prefix, Set<String> allModelNames) {
+        String methodName = methodNameFromOpId(ep.operationId);
+        String returnType = ep.responseType != null ? ep.responseType : "JsonNode";
         boolean isSearch = "Category Search".equals(ep.tag) || "Searching".equals(ep.tag);
 
         // Javadoc
-        sb.append("\n");
+        sb.append("\n    /**\n");
         if (ep.summary != null) {
-            sb.append("    /**\n");
             sb.append("     * ").append(escapeJavadoc(ep.summary)).append("\n");
-            sb.append("     * <p>{@code ").append(ep.method).append(" ").append(ep.path).append("}</p>\n");
-            // Document parameters
-            for (Param p : ep.pathParams) {
-                sb.append("     * @param ").append(p.javaName);
-                if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
-                sb.append("\n");
-            }
-            for (Param p : ep.queryParams) {
-                if (!p.required) continue;
-                sb.append("     * @param ").append(p.javaName);
-                if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
-                sb.append("\n");
-            }
-            for (Param p : ep.bodyParams) {
-                if (!p.required) continue;
-                sb.append("     * @param ").append(p.javaName);
-                if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
-                sb.append("\n");
-            }
-            sb.append("     * @return API response as JsonNode\n");
-            sb.append("     * @throws LolzteamException on API errors\n");
-            sb.append("     */\n");
         }
+        sb.append("     * <p>{@code ").append(ep.method).append(" ").append(ep.path).append("}</p>\n");
 
-        // Collect all params for method signature
-        List<Param> allParams = new ArrayList<>();
-        allParams.addAll(ep.pathParams);
-
-        // Add required params first, then optional
-        List<Param> reqParams = new ArrayList<>();
-        List<Param> optParams = new ArrayList<>();
+        // Document params
+        for (Param p : ep.pathParams) {
+            sb.append("     * @param ").append(p.javaName);
+            if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
+            sb.append("\n");
+        }
+        List<Param> requiredParams = new ArrayList<>();
+        List<Param> optionalParams = new ArrayList<>();
         for (Param p : ep.queryParams) {
-            if (p.required) reqParams.add(p);
-            else optParams.add(p);
+            if (p.required) requiredParams.add(p); else optionalParams.add(p);
         }
         for (Param p : ep.bodyParams) {
-            if (p.required) reqParams.add(p);
-            else optParams.add(p);
+            if (p.required) requiredParams.add(p); else optionalParams.add(p);
+        }
+        for (Param p : requiredParams) {
+            sb.append("     * @param ").append(p.javaName);
+            if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
+            sb.append("\n");
+        }
+        for (Param p : optionalParams) {
+            sb.append("     * @param ").append(p.javaName);
+            if (p.description != null) sb.append(" ").append(escapeJavadoc(p.description));
+            sb.append(" (optional)");
+            sb.append("\n");
         }
 
-        // Determine if we need a params map approach (many optional params)
-        boolean useParamsMap = optParams.size() > 3;
+        sb.append("     * @return API response as ").append(returnType).append("\n");
+        sb.append("     * @throws LolzteamException on API errors\n");
+        sb.append("     */\n");
 
-        // Method signature
-        sb.append("    public JsonNode ").append(fnName).append("(");
-
-        List<String> sigParams = new ArrayList<>();
+        // Signature
+        sb.append("    public ").append(returnType).append(" ").append(methodName).append("(");
+        List<String> sigParts = new ArrayList<>();
         for (Param p : ep.pathParams) {
-            sigParams.add(paramType(p) + " " + p.javaName);
+            sigParts.add(paramType(p) + " " + p.javaName);
         }
-        for (Param p : reqParams) {
-            sigParams.add(paramType(p) + " " + p.javaName);
+        for (Param p : requiredParams) {
+            sigParts.add(paramType(p) + " " + p.javaName);
         }
-        if (useParamsMap) {
-            sigParams.add("java.util.Map<String, Object> params");
-        } else {
-            for (Param p : optParams) {
-                sigParams.add(paramType(p) + " " + p.javaName);
-            }
+        for (Param p : optionalParams) {
+            sigParts.add(paramType(p) + " " + p.javaName);
         }
-
-        sb.append(String.join(", ", sigParams));
+        sb.append(String.join(", ", sigParts));
         sb.append(") throws LolzteamException {\n");
 
-        // Build query params
-        if (!ep.queryParams.isEmpty()) {
+        // Build URL
+        String urlExpr;
+        if (!ep.pathParams.isEmpty()) {
+            StringBuilder urlSb = new StringBuilder("\"");
+            String[] segments = ep.path.split("\\{");
+            for (int i = 0; i < segments.length; i++) {
+                if (i == 0) {
+                    urlSb.append(segments[i]);
+                } else {
+                    int closeBrace = segments[i].indexOf('}');
+                    String paramName = segments[i].substring(0, closeBrace);
+                    String javaParamName = sanitizeFieldName(paramName);
+                    urlSb.append("\" + ").append(javaParamName).append(" + \"");
+                    urlSb.append(segments[i].substring(closeBrace + 1));
+                }
+            }
+            urlSb.append("\"");
+            urlExpr = urlSb.toString();
+        } else {
+            urlExpr = "\"" + ep.path + "\"";
+        }
+
+        // Query params
+        boolean hasQuery = !ep.queryParams.isEmpty();
+        if (hasQuery) {
             sb.append("        List<String[]> query = new ArrayList<>();\n");
             for (Param p : ep.queryParams) {
-                String accessor;
-                if (useParamsMap && !p.required) {
-                    accessor = "params != null ? params.get(\"" + p.name.replace("[]", "") + "\") : null";
+                if (p.required) {
                     if (p.isVec) {
-                        sb.append("        {\n");
-                        sb.append("            Object _v = ").append(accessor).append(";\n");
-                        sb.append("            if (_v instanceof java.util.List) {\n");
-                        sb.append("                for (Object item : (java.util.List<?>) _v) {\n");
-                        sb.append("                    query.add(new String[]{\"").append(p.name).append("\", String.valueOf(item)});\n");
-                        sb.append("                }\n");
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            for (Object item : ").append(p.javaName).append(") {\n");
+                        sb.append("                query.add(new String[]{\"").append(p.name).append("\", String.valueOf(item)});\n");
                         sb.append("            }\n");
                         sb.append("        }\n");
                     } else {
-                        sb.append("        {\n");
-                        sb.append("            Object _v = ").append(accessor).append(";\n");
-                        sb.append("            if (_v != null) query.add(new String[]{\"").append(p.name).append("\", String.valueOf(_v)});\n");
-                        sb.append("        }\n");
+                        sb.append("        query.add(new String[]{\"").append(p.name).append("\", String.valueOf(").append(p.javaName).append(")});\n");
                     }
                 } else {
-                    accessor = p.javaName;
-                    if (p.required) {
-                        if (p.isVec) {
-                            sb.append("        if (").append(accessor).append(" != null) {\n");
-                            sb.append("            for (Object item : ").append(accessor).append(") {\n");
-                            sb.append("                query.add(new String[]{\"").append(p.name).append("\", String.valueOf(item)});\n");
-                            sb.append("            }\n");
-                            sb.append("        }\n");
-                        } else {
-                            sb.append("        query.add(new String[]{\"").append(p.name).append("\", String.valueOf(").append(accessor).append(")});\n");
-                        }
+                    if (p.isVec) {
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            for (Object item : ").append(p.javaName).append(") {\n");
+                        sb.append("                query.add(new String[]{\"").append(p.name).append("\", String.valueOf(item)});\n");
+                        sb.append("            }\n");
+                        sb.append("        }\n");
                     } else {
-                        if (p.isVec) {
-                            sb.append("        if (").append(accessor).append(" != null) {\n");
-                            sb.append("            for (Object item : ").append(accessor).append(") {\n");
-                            sb.append("                query.add(new String[]{\"").append(p.name).append("\", String.valueOf(item)});\n");
-                            sb.append("            }\n");
-                            sb.append("        }\n");
-                        } else {
-                            sb.append("        if (").append(accessor).append(" != null) query.add(new String[]{\"").append(p.name).append("\", String.valueOf(").append(accessor).append(")});\n");
-                        }
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            query.add(new String[]{\"").append(p.name).append("\", String.valueOf(").append(p.javaName).append(")});\n");
+                        sb.append("        }\n");
                     }
                 }
             }
         }
 
-        // Build URL path
-        String urlExpr;
-        if (!ep.pathParams.isEmpty()) {
-            String fmt = ep.path;
-            for (Param p : ep.pathParams) {
-                fmt = fmt.replace("{" + p.name + "}", "\" + " + p.javaName + " + \"");
-            }
-            urlExpr = "\"" + fmt + "\"";
-            // Clean up empty string concat
-            urlExpr = urlExpr.replace("\"\" + ", "").replace(" + \"\"", "");
-        } else {
-            urlExpr = "\"" + ep.path + "\"";
-        }
-
-        // Build request body
-        if (ep.hasRequestBody && !ep.bodyParams.isEmpty()) {
+        // Body
+        boolean hasBody = ep.hasRequestBody && !ep.bodyParams.isEmpty();
+        if (hasBody) {
             if (ep.isMultipart) {
-                sb.append("        MultipartBody.Builder bodyBuilder = new MultipartBody.Builder().setType(MultipartBody.FORM);\n");
+                sb.append("        MultipartBody.Builder bodyBuilder = new MultipartBody.Builder()\n");
+                sb.append("            .setType(MultipartBody.FORM);\n");
                 for (Param p : ep.bodyParams) {
-                    String accessor;
-                    if (useParamsMap && !p.required) {
-                        accessor = "params != null ? params.get(\"" + p.name + "\") : null";
-                    } else {
-                        accessor = p.javaName;
-                    }
-                    if (p.required) {
-                        if (p.isVec) {
-                            sb.append("        if (").append(accessor).append(" != null) {\n");
-                            sb.append("            for (Object item : ").append(accessor).append(") {\n");
-                            sb.append("                bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(item));\n");
-                            sb.append("            }\n");
+                    if ("binary".equals(p.format)) {
+                        if (p.required) {
+                            sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                            sb.append("            bodyBuilder.addFormDataPart(\"").append(p.name)
+                              .append("\", ").append(p.javaName).append(".getName(), RequestBody.create(")
+                              .append(p.javaName).append(", MediaType.parse(\"application/octet-stream\")));\n");
                             sb.append("        }\n");
                         } else {
-                            sb.append("        bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(").append(accessor).append("));\n");
-                        }
-                    } else {
-                        if (useParamsMap) {
-                            sb.append("        {\n");
-                            sb.append("            Object _v = ").append(accessor).append(";\n");
-                            if (p.isVec) {
-                                sb.append("            if (_v instanceof java.util.List) {\n");
-                                sb.append("                for (Object item : (java.util.List<?>) _v) {\n");
-                                sb.append("                    bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(item));\n");
-                                sb.append("                }\n");
-                                sb.append("            }\n");
-                            } else {
-                                sb.append("            if (_v != null) bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(_v));\n");
-                            }
+                            sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                            sb.append("            bodyBuilder.addFormDataPart(\"").append(p.name)
+                              .append("\", ").append(p.javaName).append(".getName(), RequestBody.create(")
+                              .append(p.javaName).append(", MediaType.parse(\"application/octet-stream\")));\n");
                             sb.append("        }\n");
-                        } else {
-                            if (p.isVec) {
-                                sb.append("        if (").append(accessor).append(" != null) {\n");
-                                sb.append("            for (Object item : ").append(accessor).append(") {\n");
-                                sb.append("                bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(item));\n");
-                                sb.append("            }\n");
-                                sb.append("        }\n");
-                            } else {
-                                sb.append("        if (").append(accessor).append(" != null) bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(").append(accessor).append("));\n");
-                            }
                         }
+                    } else if (p.isVec) {
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            for (Object item : ").append(p.javaName).append(") {\n");
+                        sb.append("                bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(item));\n");
+                        sb.append("            }\n");
+                        sb.append("        }\n");
+                    } else if (p.required) {
+                        sb.append("        bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(").append(p.javaName).append("));\n");
+                    } else {
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            bodyBuilder.addFormDataPart(\"").append(p.name).append("\", String.valueOf(").append(p.javaName).append("));\n");
+                        sb.append("        }\n");
                     }
                 }
                 sb.append("        RequestBody body = bodyBuilder.build();\n");
             } else if (ep.isForm) {
                 sb.append("        FormBody.Builder bodyBuilder = new FormBody.Builder();\n");
                 for (Param p : ep.bodyParams) {
-                    String accessor;
-                    if (useParamsMap && !p.required) {
-                        accessor = "params != null ? params.get(\"" + p.name + "\") : null";
+                    if (p.isVec) {
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            for (Object item : ").append(p.javaName).append(") {\n");
+                        sb.append("                bodyBuilder.add(\"").append(p.name).append("\", String.valueOf(item));\n");
+                        sb.append("            }\n");
+                        sb.append("        }\n");
+                    } else if (p.required) {
+                        sb.append("        bodyBuilder.add(\"").append(p.name).append("\", String.valueOf(").append(p.javaName).append("));\n");
                     } else {
-                        accessor = p.javaName;
-                    }
-                    if (p.required) {
-                        sb.append("        bodyBuilder.add(\"").append(p.name).append("\", String.valueOf(").append(accessor).append("));\n");
-                    } else {
-                        if (useParamsMap) {
-                            sb.append("        { Object _v = ").append(accessor).append("; if (_v != null) bodyBuilder.add(\"").append(p.name).append("\", String.valueOf(_v)); }\n");
-                        } else {
-                            sb.append("        if (").append(accessor).append(" != null) bodyBuilder.add(\"").append(p.name).append("\", String.valueOf(").append(accessor).append("));\n");
-                        }
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            bodyBuilder.add(\"").append(p.name).append("\", String.valueOf(").append(p.javaName).append("));\n");
+                        sb.append("        }\n");
                     }
                 }
                 sb.append("        RequestBody body = bodyBuilder.build();\n");
             } else {
-                // JSON body
-                sb.append("        com.fasterxml.jackson.databind.node.ObjectNode bodyNode = ApiClient.getMapper().createObjectNode();\n");
+                // JSON body using ObjectMapper
+                sb.append("        java.util.Map<String, Object> bodyMap = new java.util.LinkedHashMap<>();\n");
                 for (Param p : ep.bodyParams) {
-                    String accessor;
-                    if (useParamsMap && !p.required) {
-                        accessor = "params != null ? params.get(\"" + p.name + "\") : null";
-                    } else {
-                        accessor = p.javaName;
-                    }
                     if (p.required) {
-                        sb.append("        bodyNode.set(\"").append(p.name).append("\", ApiClient.getMapper().valueToTree(").append(accessor).append("));\n");
+                        sb.append("        bodyMap.put(\"").append(p.name).append("\", ").append(p.javaName).append(");\n");
                     } else {
-                        if (useParamsMap) {
-                            sb.append("        { Object _v = ").append(accessor).append("; if (_v != null) bodyNode.set(\"").append(p.name).append("\", ApiClient.getMapper().valueToTree(_v)); }\n");
-                        } else {
-                            sb.append("        if (").append(accessor).append(" != null) bodyNode.set(\"").append(p.name).append("\", ApiClient.getMapper().valueToTree(").append(accessor).append("));\n");
-                        }
+                        sb.append("        if (").append(p.javaName).append(" != null) {\n");
+                        sb.append("            bodyMap.put(\"").append(p.name).append("\", ").append(p.javaName).append(");\n");
+                        sb.append("        }\n");
                     }
                 }
-                sb.append("        RequestBody body = RequestBody.create(bodyNode.toString(), MediaType.parse(\"application/json\"));\n");
+                sb.append("        String jsonBody;\n");
+                sb.append("        try { jsonBody = com.lolzteam.ApiClient.getMapper().writeValueAsString(bodyMap); }\n");
+                sb.append("        catch (com.fasterxml.jackson.core.JsonProcessingException e) { throw new LolzteamException(\"JSON serialization error\", e); }\n");
+                sb.append("        RequestBody body = RequestBody.create(jsonBody, MediaType.parse(\"application/json\"));\n");
             }
         }
 
-        // Call client
-        String requestMethod = isSearch ? "requestSearch" : "request";
-        sb.append("        return client.").append(requestMethod).append("(\n");
+        // Request call
+        String requestFn = isSearch ? "requestSearch" : "request";
+        sb.append("        return client.").append(requestFn).append("(\n");
         sb.append("            \"").append(ep.method.toLowerCase()).append("\",\n");
         sb.append("            ").append(urlExpr).append(",\n");
-
-        if (!ep.queryParams.isEmpty()) {
-            sb.append("            query,\n");
-        } else {
-            sb.append("            null,\n");
-        }
-
-        if (ep.hasRequestBody && !ep.bodyParams.isEmpty()) {
-            sb.append("            body,\n");
-        } else {
-            sb.append("            null,\n");
-        }
-
-        sb.append("            JsonNode.class);\n");
+        sb.append("            ").append(hasQuery ? "query" : "null").append(",\n");
+        sb.append("            ").append(hasBody ? "body" : "null").append(",\n");
+        sb.append("            ").append(returnType).append(".class);\n");
         sb.append("    }\n");
-    }
-
-    static String paramType(Param p) {
-        switch (p.javaType) {
-            case "Long": return "Long";
-            case "Double": return "Double";
-            case "Boolean": return "Boolean";
-            case "String": return "String";
-            default:
-                if (p.javaType.startsWith("java.util.List<")) return p.javaType;
-                return "Object";
-        }
     }
 
     // ── Main ──
@@ -751,23 +1057,118 @@ public class CodeGenerator {
         JsonNode forum = MAPPER.readTree(new File(forumPath));
         JsonNode market = MAPPER.readTree(new File(marketPath));
 
-        List<Endpoint> forumEndpoints = extractEndpoints(forum);
-        List<Endpoint> marketEndpoints = extractEndpoints(market);
+        // ── Phase 1: Collect all model names (two-pass) ──
 
-        // Generate ForumApi.java
-        String forumCode = generateApiClass(forumEndpoints, "forum", "ForumApi");
+        // First pass: gather component schema names
+        Set<String> allModelNames = new TreeSet<>();
+        for (JsonNode root : Arrays.asList(forum, market)) {
+            JsonNode schemas = root.path("components").path("schemas");
+            if (schemas.isObject()) {
+                Iterator<String> it = schemas.fieldNames();
+                while (it.hasNext()) {
+                    String schemaName = it.next();
+                    JsonNode schema = schemas.get(schemaName);
+                    Map<String, JsonNode> props = collectObjectProperties(schema, root);
+                    if (!props.isEmpty()) {
+                        allModelNames.add(sanitizeModelName(schemaName));
+                    }
+                }
+            }
+        }
+
+        // Second pass: gather response model names
+        for (JsonNode root : Arrays.asList(forum, market)) {
+            JsonNode paths = root.get("paths");
+            if (paths == null) continue;
+            Iterator<Map.Entry<String, JsonNode>> pathIt = paths.fields();
+            while (pathIt.hasNext()) {
+                Map.Entry<String, JsonNode> pathEntry = pathIt.next();
+                JsonNode methods = pathEntry.getValue();
+                Iterator<Map.Entry<String, JsonNode>> methodIt = methods.fields();
+                while (methodIt.hasNext()) {
+                    Map.Entry<String, JsonNode> methodEntry = methodIt.next();
+                    String method = methodEntry.getKey();
+                    if (!Arrays.asList("get", "post", "put", "delete", "patch").contains(method)) continue;
+                    JsonNode details = methodEntry.getValue();
+                    if (!details.has("operationId")) continue;
+                    String opId = details.get("operationId").asText();
+                    JsonNode schema = getResponseSchemaFromRoot(details, root);
+                    if (schema == null) continue;
+                    Map<String, JsonNode> props = collectObjectProperties(schema, root);
+                    if (!props.isEmpty()) {
+                        allModelNames.add(responseTypeFromOpId(opId));
+                    }
+                }
+            }
+        }
+
+        System.err.println("Found " + allModelNames.size() + " model names total");
+
+        // ── Phase 2: Extract models ──
+
+        // Deduplicate: use a map to handle models shared between forum and market
+        Map<String, SchemaModel> componentModelsMap = new LinkedHashMap<>();
+        for (JsonNode root : Arrays.asList(forum, market)) {
+            List<SchemaModel> schemas = extractComponentSchemas(root, allModelNames);
+            for (SchemaModel m : schemas) {
+                componentModelsMap.putIfAbsent(m.javaClassName, m);
+            }
+        }
+        List<SchemaModel> componentModels = new ArrayList<>(componentModelsMap.values());
+
+        Map<String, SchemaModel> responseModelsMap = new LinkedHashMap<>();
+        for (JsonNode root : Arrays.asList(forum, market)) {
+            List<SchemaModel> responses = extractResponseModels(root, allModelNames);
+            for (SchemaModel m : responses) {
+                responseModelsMap.putIfAbsent(m.javaClassName, m);
+            }
+        }
+        List<SchemaModel> responseModels = new ArrayList<>(responseModelsMap.values());
+
+        // ── Phase 3: Generate model files ──
+
+        Path modelsDir = Paths.get(outputDir, "models");
+        Files.createDirectories(modelsDir);
+
+        int modelCount = 0;
+        for (SchemaModel model : componentModels) {
+            String code = generateModelClass(model, "com.lolzteam.models");
+            Files.writeString(modelsDir.resolve(model.javaClassName + ".java"), code);
+            modelCount++;
+        }
+        System.err.println("  ✓ " + modelCount + " component models");
+
+        int responseCount = 0;
+        for (SchemaModel model : responseModels) {
+            String code = generateModelClass(model, "com.lolzteam.models");
+            Files.writeString(modelsDir.resolve(model.javaClassName + ".java"), code);
+            responseCount++;
+        }
+        System.err.println("  ✓ " + responseCount + " response models");
+
+        // ── Phase 4: Generate API classes with typed responses ──
+
+        List<Endpoint> forumEndpoints = extractEndpoints(forum, allModelNames);
+        List<Endpoint> marketEndpoints = extractEndpoints(market, allModelNames);
+
+        String forumCode = generateApiClass(forumEndpoints, "forum", "ForumApi", allModelNames);
         Path forumDir = Paths.get(outputDir, "forum");
         Files.createDirectories(forumDir);
         Files.writeString(forumDir.resolve("ForumApi.java"), forumCode);
-        System.err.println("  ✓ ForumApi.java (" + forumEndpoints.size() + " endpoints)");
 
-        // Generate MarketApi.java
-        String marketCode = generateApiClass(marketEndpoints, "market", "MarketApi");
+        int forumTyped = (int) forumEndpoints.stream().filter(e -> !"JsonNode".equals(e.responseType)).count();
+        System.err.println("  ✓ ForumApi.java (" + forumEndpoints.size() + " endpoints, " + forumTyped + " typed)");
+
+        String marketCode = generateApiClass(marketEndpoints, "market", "MarketApi", allModelNames);
         Path marketDir = Paths.get(outputDir, "market");
         Files.createDirectories(marketDir);
         Files.writeString(marketDir.resolve("MarketApi.java"), marketCode);
-        System.err.println("  ✓ MarketApi.java (" + marketEndpoints.size() + " endpoints)");
+
+        int marketTyped = (int) marketEndpoints.stream().filter(e -> !"JsonNode".equals(e.responseType)).count();
+        System.err.println("  ✓ MarketApi.java (" + marketEndpoints.size() + " endpoints, " + marketTyped + " typed)");
 
         System.err.println("\n✅ Java code generation complete!");
+        System.err.println("   Models: " + (modelCount + responseCount) + " (" + modelCount + " component + " + responseCount + " response)");
+        System.err.println("   Typed endpoints: " + (forumTyped + marketTyped) + "/" + (forumEndpoints.size() + marketEndpoints.size()));
     }
 }

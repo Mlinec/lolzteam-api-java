@@ -2,8 +2,8 @@
 
 package examples.forum;
 
-import com.fasterxml.jackson.databind.JsonNode;
 import com.lolzteam.LolzteamClient;
+import com.lolzteam.models.*;
 
 public class ForumUsers {
     public static void main(String[] args) throws Exception {
@@ -16,66 +16,66 @@ public class ForumUsers {
 
         System.out.println("--- user #1 ---");
         try {
-            JsonNode resp = forum.usersGet(1L, null);
-            JsonNode user = resp.path("user");
-            System.out.println("username: " + user.path("username").asText());
-            System.out.println("registered: " + user.path("user_register_date").asText());
+            UsersGetResponse resp = forum.usersGet(1L, null);
+            User user = resp.getUser();
+            System.out.println("username: " + user.getUsername());
+            System.out.println("registered: " + user.getUserRegisterDate());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- find AS7RIDENIED ---");
         try {
-            JsonNode resp = forum.usersFind("AS7RIDENIED", null, null);
-            System.out.println(resp.toPrettyString());
+            UsersFindResponse resp = forum.usersFind("AS7RIDENIED", null, null);
+            System.out.println("found users: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- users list ---");
         try {
-            JsonNode resp = forum.usersList(1L, 5L, null);
-            System.out.println(resp.toPrettyString());
+            UsersListResponse resp = forum.usersList(1L, 5L, null);
+            System.out.println("users: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("  skip (нужны права): " + e.getMessage());
         }
 
         System.out.println("\n--- followers user #1 ---");
         try {
-            JsonNode resp = forum.usersFollowers(1L, null, null, null);
-            System.out.println(resp.toPrettyString());
+            UsersFollowersResponse resp = forum.usersFollowers(1L, null, null, null);
+            System.out.println("followers: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- followings user #1 ---");
         try {
-            JsonNode resp = forum.usersFollowings(1L, null, null, null);
-            System.out.println(resp.toPrettyString());
+            UsersFollowingsResponse resp = forum.usersFollowings(1L, null, null, null);
+            System.out.println("followings: " + resp.getUsers());
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- trophies ---");
         try {
-            JsonNode resp = forum.usersTrophies(1L);
-            System.out.println(resp.toPrettyString());
+            UsersTrophiesResponse resp = forum.usersTrophies(1L);
+            System.out.println("trophies: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- user #1 timeline ---");
         try {
-            JsonNode resp = forum.usersContents(1L, null, null);
-            System.out.println(resp.toPrettyString());
+            UsersContentsResponse resp = forum.usersContents(1L, null, null);
+            System.out.println("contents: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
 
         System.out.println("\n--- custom fields ---");
         try {
-            JsonNode resp = forum.usersFields();
-            System.out.println(resp.toPrettyString());
+            UsersFieldsResponse resp = forum.usersFields();
+            System.out.println("fields: " + resp);
         } catch (Exception e) {
             System.err.println("  skip: " + e.getMessage());
         }
